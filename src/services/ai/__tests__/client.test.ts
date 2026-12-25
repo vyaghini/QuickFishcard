@@ -138,6 +138,47 @@ describe('errors', () => {
     });
   });
 
+  it('asks Gemini for minimal thinking, and sends nothing of the sort to OpenAI', async () => {
+    const gemini = jest.fn().mockResolvedValue(ok('OK'));
+    await (await setup(gemini, 'gemini')).client.complete(ask);
+    expect(JSON.parse(gemini.mock.calls[0][1].body).reasoning_effort).toBe('minimal');
+
+    const openai = jest.fn().mockResolvedValue(ok('OK'));
+    await (await setup(openai, 'openai')).client.complete(ask);
+    expect(JSON.parse(openai.mock.calls[0][1].body)).not.toHaveProperty('reasoning_effort');
+  });
+
+  it('retries without the thinking setting when a model refuses it', async () => {
+    const refuse = reply(400, [
+      { error: { message: 'Thinking level MINIMAL is not supported for this model.' } },
+    ]);
+    const fetchFn = jest.fn().mockResolvedValueOnce(refuse).mockResolvedValueOnce(ok('OK'));
+    const { client } = await setup(fetchFn, 'gemini');
+    await expect(client.complete(ask)).resolves.toBe('OK');
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchFn.mock.calls[0][1].body)).toHaveProperty('reasoning_effort');
+    expect(JSON.parse(fetchFn.mock.calls[1][1].body)).not.toHaveProperty('reasoning_effort');
+  });
+
+  it('treats the 400 Gemini sends for a wrong key as bad_key, not a generic request error', async () => {
+    const body = [
+      { error: { code: 400, message: 'Please pass a valid API key', status: 'INVALID_ARGUMENT' } },
+    ];
+    const { client } = await setup(jest.fn().mockResolvedValue(reply(400, body)));
+    expect(await failure(client.complete(ask))).toMatchObject({
+      kind: 'bad_key',
+      status: 400,
+      retryable: false,
+    });
+  });
+
+  it('keeps other HTTP 400 answers as bad_request', async () => {
+    const { client } = await setup(
+      jest.fn().mockResolvedValue(reply(400, { error: { message: 'Unsupported parameter' } })),
+    );
+    expect(await failure(client.complete(ask))).toMatchObject({ kind: 'bad_request' });
+  });
+
   it('removes the key from the provider detail', async () => {
     const body = { error: { message: `Incorrect API key provided: ${KEY}.` } };
     const { client } = await setup(jest.fn().mockResolvedValue(reply(401, body)));

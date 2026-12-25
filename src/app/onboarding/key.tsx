@@ -4,9 +4,10 @@ import { Linking, StyleSheet, View } from 'react-native';
 
 import { OnboardingFrame } from '@/features/onboarding/OnboardingFrame';
 import { useConnectionTest } from '@/features/onboarding/useConnectionTest';
+import { PasteKeyField } from '@/features/settings/PasteKeyField';
 import { useSettings } from '@/features/settings/useSettings';
 import { PRESETS } from '@/services/ai';
-import { AppText, Button, Field, TextButton } from '@/ui/components';
+import { AppText, Button, TextButton } from '@/ui/components';
 import { useTheme } from '@/ui/useTheme';
 
 function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
@@ -73,17 +74,7 @@ export default function GetKey() {
       <Step n={3} title="Paste it here" />
 
       <View style={styles.field}>
-        <Field
-          value={key}
-          onChangeText={setKey}
-          placeholder="Paste your key"
-          secureTextEntry
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="off"
-          accessibilityLabel="API key"
-          error={error ?? undefined}
-        />
+        <PasteKeyField value={key} onChangeText={setKey} error={error ?? undefined} />
       </View>
 
       <View style={[styles.note, { backgroundColor: colors.noteSurface }]}>

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useConnectionTest } from '@/features/onboarding/useConnectionTest';
 import { ModelSheet } from '@/features/settings/ModelSheet';
+import { PasteKeyField } from '@/features/settings/PasteKeyField';
 import { useAiKey } from '@/features/settings/useAiKey';
 import { useSettings } from '@/features/settings/useSettings';
 import { PRESETS, type ProviderId } from '@/services/ai';
@@ -12,7 +13,6 @@ import {
   Button,
   Card,
   Chip,
-  Field,
   Group,
   Header,
   Row,
@@ -29,7 +29,7 @@ export default function AiSettings() {
   const { settings, set } = useSettings();
   const preset = PRESETS[settings.aiProvider];
   const { hasKey, remove, refresh } = useAiKey(settings.aiProvider);
-  const { status, error, run } = useConnectionTest();
+  const { status, error, detail, run } = useConnectionTest();
   const [replacing, setReplacing] = useState(false);
   const [keyText, setKeyText] = useState('');
   const [models, setModels] = useState(false);
@@ -90,17 +90,12 @@ export default function AiSettings() {
         </AppText>
         {showKeyField ? (
           <View style={styles.block}>
-            <Field
-              value={keyText}
-              onChangeText={setKeyText}
-              placeholder="Paste your key"
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="off"
-              accessibilityLabel="API key"
-              error={error ?? undefined}
-            />
+            <PasteKeyField value={keyText} onChangeText={setKeyText} error={error ?? undefined} />
+            {status === 'error' && detail ? (
+              <AppText variant="caption" tone="muted" selectable>
+                {detail}
+              </AppText>
+            ) : null}
             <Button
               label={testing ? 'TESTING...' : 'SAVE AND TEST'}
               disabled={testing || keyText.trim().length === 0}
@@ -150,9 +145,16 @@ export default function AiSettings() {
               </AppText>
             ) : null}
             {status === 'error' && error ? (
-              <AppText variant="small" tone="danger">
-                {error}
-              </AppText>
+              <View>
+                <AppText variant="small" tone="danger">
+                  {error}
+                </AppText>
+                {detail ? (
+                  <AppText variant="caption" tone="muted" selectable>
+                    {detail}
+                  </AppText>
+                ) : null}
+              </View>
             ) : null}
           </View>
         ) : null}

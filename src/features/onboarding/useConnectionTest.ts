@@ -16,11 +16,14 @@ export function useConnectionTest() {
   const { settings } = useSettings();
   const [status, setStatus] = useState<ConnectionStatus>('idle');
   const [error, setError] = useState<string | null>(null);
+  // What the provider said (status and message, never the key), shown small to help find the cause.
+  const [detail, setDetail] = useState<string | null>(null);
 
   const run = useCallback(
     async (key?: string): Promise<boolean> => {
       setStatus('testing');
       setError(null);
+      setDetail(null);
       const previous = key !== undefined ? await keyStore.get(settings.aiProvider) : null;
       try {
         if (key !== undefined) await keyStore.set(settings.aiProvider, key);
@@ -35,6 +38,8 @@ export function useConnectionTest() {
             else await keyStore.remove(settings.aiProvider);
           }
           setError(e.message);
+          const said = [e.status ? `HTTP ${e.status}` : null, e.detail].filter(Boolean).join(': ');
+          setDetail(said || null);
         } else {
           setError('Something went wrong. Please try again.');
         }
@@ -45,5 +50,5 @@ export function useConnectionTest() {
     [keyStore, testAiConnection, settings.aiProvider],
   );
 
-  return { status, error, run };
+  return { status, error, detail, run };
 }

@@ -45,14 +45,30 @@ export class OpenAiCompatibleClient implements AiClient {
       ],
     };
     if (request.json && preset.supportsJsonMode) body.response_format = { type: 'json_object' };
+    if (preset.reasoningEffort) body.reasoning_effort = preset.reasoningEffort;
 
-    const response = await this.send(
-      `${preset.baseUrl}/chat/completions`,
-      apiKey,
-      { method: 'POST', body: JSON.stringify(body) },
-      request.signal,
-    );
-    return parseReply(response.text);
+    const post = (payload: Record<string, unknown>) =>
+      this.send(
+        `${preset.baseUrl}/chat/completions`,
+        apiKey,
+        { method: 'POST', body: JSON.stringify(payload) },
+        request.signal,
+      );
+    try {
+      return parseReply((await post(body)).text);
+    } catch (e) {
+      // Some models refuse the thinking setting (Gemini: "Thinking level MINIMAL is not
+      // supported"); ask again without it.
+      if (
+        e instanceof AiError &&
+        e.kind === 'bad_request' &&
+        /thinking|reasoning/i.test(e.detail ?? '')
+      ) {
+        const { reasoning_effort: _ignored, ...plain } = body;
+        return parseReply((await post(plain)).text);
+      }
+      throw e;
+    }
   }
 
   async listModels(): Promise<string[]> {
@@ -128,6 +144,10 @@ function errorFromResponse(
   const detail = extractDetail(bodyText, apiKey);
   const opts = { status, detail };
   if (status === 401 || status === 403) return new AiError('bad_key', opts);
+  // Gemini answers a wrong key with 400 "Please pass a valid API key" (or API_KEY_INVALID).
+  if (status === 400 && /api[ _]?key/i.test(`${detail ?? ''} ${bodyText}`)) {
+    return new AiError('bad_key', opts);
+  }
   if (status === 429)
     return new AiError('rate_limit', { ...opts, retryAfterMs: parseRetryAfter(retryAfter) });
   if (status === 404) return new AiError('model_not_found', opts);

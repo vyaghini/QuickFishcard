@@ -11,6 +11,7 @@ import type { AiClient } from '@/services/ai';
 import type { NotificationsApi } from '@/services/notifications';
 import type { HapticsApi, SoundPlayer } from '@/services/feedback';
 import type { Speaker } from '@/services/speech';
+import type { Clipboard } from '@/services/clipboard';
 import type { BackupFiles } from '@/services/backup';
 
 // Renders a screen with real services on an in-memory database and a fake key store.
@@ -24,6 +25,7 @@ export async function renderWithServices(
     soundPlayer?: SoundPlayer;
     haptics?: HapticsApi;
     speaker?: Speaker;
+    clipboard?: Clipboard;
     backupFiles?: BackupFiles;
     /** Runs after the services exist but before the screen renders, to put data in the database. */
     seed?: (services: Services) => Promise<void>;
@@ -40,6 +42,7 @@ export async function renderWithServices(
       saveAndShare: async () => {},
       pickAndRead: async () => null,
     },
+    clipboard: opts.clipboard ?? { readText: async () => '' },
     speaker: opts.speaker ?? { speak: async () => 'spoken', stop: () => {} },
   });
   await services.settings.load();

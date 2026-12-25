@@ -196,3 +196,42 @@ describe('model', () => {
     expect(await screen.findByText('Add your key to see the list.')).toBeTruthy();
   });
 });
+
+describe('paste button and diagnosis', () => {
+  it('pastes the key from the clipboard, trimmed', async () => {
+    await renderWithServices(<AiSettings />, {
+      keyStore: new MemoryKeyStore(),
+      client: clientWith(),
+      clipboard: { readText: async () => '  pasted-key-123\n' },
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Paste from clipboard' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('API key').props.value).toBe('pasted-key-123'),
+    );
+  });
+
+  it('leaves the field alone when the clipboard is empty', async () => {
+    await renderWithServices(<AiSettings />, {
+      keyStore: new MemoryKeyStore(),
+      client: clientWith(),
+    });
+    await typeKey('typed');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Paste from clipboard' }));
+    expect(screen.getByLabelText('API key').props.value).toBe('typed');
+  });
+
+  it('shows what the provider said when the test fails, so the cause can be found', async () => {
+    const test = async () => {
+      throw new AiError('server', { status: 503, detail: 'The model is overloaded.' });
+    };
+    await renderWithServices(<AiSettings />, {
+      keyStore: await withKey(),
+      client: clientWith({ test }),
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'TEST CONNECTION' }));
+    expect(
+      await screen.findByText('The AI service had a problem. Try again in a moment.'),
+    ).toBeTruthy();
+    expect(screen.getByText('HTTP 503: The model is overloaded.')).toBeTruthy();
+  });
+});

@@ -12,6 +12,7 @@ import { ExpoHaptics, ExpoSoundPlayer } from './feedback/expoFeedback';
 import { Feedback } from './feedback/Feedback';
 import type { HapticsApi, SoundPlayer } from './feedback/types';
 import { BackupService } from './backup';
+import { ExpoClipboardReader, type Clipboard } from './clipboard';
 import { ExpoBackupFiles } from './backup/expoFiles';
 import type { BackupFiles } from './backup/files';
 import { ReviewService } from './review';
@@ -37,6 +38,8 @@ export type Services = {
   feedback: Feedback;
   /** Reads words and sentences aloud. */
   speaker: Speaker;
+  /** Reads the clipboard, for the paste button on the API key field. */
+  clipboard: Clipboard;
   /** Checks the saved key and chosen model with one tiny request. Throws AiError on failure. */
   testAiConnection: () => Promise<void>;
   /** The model ids offered by the chosen provider. Throws AiError on failure. */
@@ -53,6 +56,7 @@ export function createServices(
     soundPlayer?: SoundPlayer;
     haptics?: HapticsApi;
     speaker?: Speaker;
+    clipboard?: Clipboard;
     backupFiles?: BackupFiles;
   } = {},
 ): Services {
@@ -89,6 +93,7 @@ export function createServices(
     }),
     reminders: new ReminderService(deps.notifications ?? new ExpoNotifications()),
     speaker: deps.speaker ?? new ExpoSpeaker(),
+    clipboard: deps.clipboard ?? new ExpoClipboardReader(),
     feedback: new Feedback(
       deps.soundPlayer ?? new ExpoSoundPlayer(),
       deps.haptics ?? new ExpoHaptics(),

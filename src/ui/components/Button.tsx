@@ -65,7 +65,14 @@ export function Button({ label, onPress, variant = 'primary', small, disabled, i
         ]}
       >
         {icon}
-        <AppText variant={small ? 'bodyStrong' : 'button'} tone={look.text}>
+        <AppText
+          variant={small ? 'bodyStrong' : 'button'}
+          tone={look.text}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          style={styles.label}
+        >
           {label}
         </AppText>
       </View>
@@ -75,5 +82,12 @@ export function Button({ label, onPress, variant = 'primary', small, disabled, i
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, right: 0 },
-  face: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  face: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+  },
+  label: { flexShrink: 1 },
 });
