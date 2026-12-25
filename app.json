@@ -40,7 +40,8 @@
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#FF8A3D"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

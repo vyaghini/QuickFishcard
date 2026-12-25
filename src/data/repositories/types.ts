@@ -82,6 +82,13 @@ export interface CardRepository {
   listNew(limit: number): Promise<Card[]>;
   /** The oldest pending card, for the generation queue. */
   nextPending(): Promise<Card | null>;
+  /** Every live card, in the order they were saved. For backups. */
+  listAll(): Promise<Card[]>;
+  /**
+   * Adds a card as it is, keeping its id and dates (restoring a backup). Does nothing if a card
+   * with that id exists, or the word already has a live card for that language pair.
+   */
+  insertFull(card: Card): Promise<'added' | 'exists' | 'duplicate'>;
 }
 
 export interface SettingsRepository {
@@ -103,4 +110,8 @@ export interface StatsRepository {
   listReviewLogs(cardId: string): Promise<ReviewLog[]>;
   /** How many cards had their very first review within [from, to) (epoch ms). */
   countFirstReviews(from: number, to: number): Promise<number>;
+  /** Every review log, oldest first. For backups. */
+  listAllReviewLogs(): Promise<ReviewLog[]>;
+  /** Restores a review log. Returns false if it already exists or its card does not. */
+  importReviewLog(log: ReviewLog): Promise<boolean>;
 }

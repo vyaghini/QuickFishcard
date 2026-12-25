@@ -7,6 +7,7 @@ import { LANGUAGES, languageName } from '@/domain/languages';
 import { formatTime12h } from '@/domain/time';
 import { useAiKey } from '@/features/settings/useAiKey';
 import { useLanguageChoice } from '@/features/settings/useLanguageChoice';
+import { useBackup } from '@/features/settings/useBackup';
 import { useSettings } from '@/features/settings/useSettings';
 import { PRESETS } from '@/services/ai';
 import {
@@ -35,6 +36,7 @@ export default function SettingsScreen() {
   const [picker, setPicker] = useState<Picker>(null);
   const [privacy, setPrivacy] = useState(false);
   const close = () => setPicker(null);
+  const backup = useBackup();
 
   const reminders =
     settings.remindersEnabled && settings.reminderTimes.length > 0
@@ -166,6 +168,20 @@ export default function SettingsScreen() {
             onPress={() => router.push('/settings/ai')}
           />
         </Group>
+
+        <Group title="DATA">
+          <Row label="Export backup" onPress={backup.busy ? undefined : backup.exportBackup} />
+          <Row label="Import backup" onPress={backup.busy ? undefined : backup.importBackup} />
+        </Group>
+        {backup.notice ? (
+          <AppText
+            variant="small"
+            tone={backup.notice.tone === 'error' ? 'danger' : 'muted'}
+            accessibilityLiveRegion="polite"
+          >
+            {backup.notice.text}
+          </AppText>
+        ) : null}
 
         <Group title="ABOUT">
           <Row label="Version" value={Constants.expoConfig?.version ?? '1.0.0'} />

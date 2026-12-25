@@ -268,6 +268,54 @@ export class SqliteCardRepository implements CardRepository {
     return rows.map(rowToCard);
   }
 
+  async listAll(): Promise<Card[]> {
+    const rows = await this.db.getAllAsync<CardRow>(
+      'SELECT * FROM cards WHERE deleted_at IS NULL ORDER BY created_at ASC, rowid ASC',
+    );
+    return rows.map(rowToCard);
+  }
+
+  async insertFull(card: Card): Promise<'added' | 'exists' | 'duplicate'> {
+    const same = await this.db.getFirstAsync<{ id: string }>(
+      'SELECT id FROM cards WHERE id = ?',
+      card.id,
+    );
+    if (same) return 'exists';
+    if (await this.findByWord(card.word, card.languageLearn, card.languageNative))
+      return 'duplicate';
+    const f = card.fsrs;
+    await this.db.runAsync(
+      `INSERT INTO cards (id, word, word_key, language_learn, language_native, status, error_message,
+         part_of_speech, meanings, examples, extra_examples, side_info, due, stability, difficulty,
+         reps, lapses, fsrs_state, learning_steps, last_review, last_rating, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      card.id,
+      card.word,
+      wordKey(card.word),
+      card.languageLearn,
+      card.languageNative,
+      card.status,
+      card.errorMessage,
+      card.partOfSpeech,
+      JSON.stringify(card.meanings),
+      JSON.stringify(card.examples),
+      JSON.stringify(card.extraExamples),
+      card.sideInfo === null ? null : JSON.stringify(card.sideInfo),
+      f.due,
+      f.stability,
+      f.difficulty,
+      f.reps,
+      f.lapses,
+      f.state,
+      f.learningSteps,
+      f.lastReview,
+      card.lastRating,
+      card.createdAt,
+      card.updatedAt,
+    );
+    return 'added';
+  }
+
   async nextPending(): Promise<Card | null> {
     const row = await this.db.getFirstAsync<CardRow>(
       `SELECT * FROM cards WHERE deleted_at IS NULL AND status = 'pending'

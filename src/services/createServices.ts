@@ -11,6 +11,9 @@ import type { NotificationsApi } from './notifications/types';
 import { ExpoHaptics, ExpoSoundPlayer } from './feedback/expoFeedback';
 import { Feedback } from './feedback/Feedback';
 import type { HapticsApi, SoundPlayer } from './feedback/types';
+import { BackupService } from './backup';
+import { ExpoBackupFiles } from './backup/expoFiles';
+import type { BackupFiles } from './backup/files';
 import { ReviewService } from './review';
 import { FsrsScheduler, type Scheduler } from './scheduler';
 import { ExpoSpeaker } from './speech/expoSpeaker';
@@ -25,6 +28,10 @@ export type Services = {
   scheduler: Scheduler;
   /** Records a rated card: schedule, log, XP and streak. */
   review: ReviewService;
+  /** Saves everything to a file and restores it. */
+  backup: BackupService;
+  /** Where backup files are saved and picked from. */
+  backupFiles: BackupFiles;
   reminders: ReminderService;
   /** Sounds and haptics, respecting the switches in Settings. */
   feedback: Feedback;
@@ -46,6 +53,7 @@ export function createServices(
     soundPlayer?: SoundPlayer;
     haptics?: HapticsApi;
     speaker?: Speaker;
+    backupFiles?: BackupFiles;
   } = {},
 ): Services {
   const repos = createRepositories(db);
@@ -65,6 +73,13 @@ export function createServices(
     generator,
     queue: new GenerationQueue({ cards: repos.cards, settings: repos.settings, generator }),
     scheduler,
+    backup: new BackupService({
+      cards: repos.cards,
+      stats: repos.stats,
+      settings: repos.settings,
+      runInTransaction: (task) => db.withTransactionAsync(task),
+    }),
+    backupFiles: deps.backupFiles ?? new ExpoBackupFiles(),
     review: new ReviewService({
       cards: repos.cards,
       stats: repos.stats,

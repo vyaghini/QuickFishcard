@@ -20,6 +20,16 @@ type LogRow = {
   fsrs_snapshot: string | null;
 };
 
+function toLog(r: LogRow): ReviewLog {
+  return {
+    id: r.id,
+    cardId: r.card_id,
+    rating: r.rating,
+    reviewedAt: r.reviewed_at,
+    fsrsSnapshot: r.fsrs_snapshot === null ? null : (JSON.parse(r.fsrs_snapshot) as FsrsState),
+  };
+}
+
 export class SqliteStatsRepository implements StatsRepository {
   constructor(
     private readonly db: SqlDb,
@@ -84,18 +94,45 @@ export class SqliteStatsRepository implements StatsRepository {
     return r?.n ?? 0;
   }
 
+  async listAllReviewLogs(): Promise<ReviewLog[]> {
+    const rows = await this.db.getAllAsync<LogRow>(
+      `SELECT id, card_id, rating, reviewed_at, fsrs_snapshot FROM review_logs
+         WHERE deleted_at IS NULL ORDER BY reviewed_at ASC, rowid ASC`,
+    );
+    return rows.map(toLog);
+  }
+
+  async importReviewLog(log: ReviewLog): Promise<boolean> {
+    const taken = await this.db.getFirstAsync<{ id: string }>(
+      'SELECT id FROM review_logs WHERE id = ?',
+      log.id,
+    );
+    if (taken) return false;
+    const card = await this.db.getFirstAsync<{ id: string }>(
+      'SELECT id FROM cards WHERE id = ?',
+      log.cardId,
+    );
+    if (!card) return false;
+    await this.db.runAsync(
+      `INSERT INTO review_logs (id, card_id, rating, reviewed_at, fsrs_snapshot, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      log.id,
+      log.cardId,
+      log.rating,
+      log.reviewedAt,
+      log.fsrsSnapshot === null ? null : JSON.stringify(log.fsrsSnapshot),
+      log.reviewedAt,
+      log.reviewedAt,
+    );
+    return true;
+  }
+
   async listReviewLogs(cardId: string): Promise<ReviewLog[]> {
     const rows = await this.db.getAllAsync<LogRow>(
       `SELECT id, card_id, rating, reviewed_at, fsrs_snapshot FROM review_logs
          WHERE card_id = ? AND deleted_at IS NULL ORDER BY reviewed_at ASC, id`,
       cardId,
     );
-    return rows.map((r) => ({
-      id: r.id,
-      cardId: r.card_id,
-      rating: r.rating,
-      reviewedAt: r.reviewed_at,
-      fsrsSnapshot: r.fsrs_snapshot === null ? null : (JSON.parse(r.fsrs_snapshot) as FsrsState),
-    }));
+    return rows.map(toLog);
   }
 }
