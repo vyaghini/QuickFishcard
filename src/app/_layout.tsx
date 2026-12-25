@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { DATABASE_NAME, initializeDatabase } from '@/data/db';
+import { AppServicesProvider } from '@/features/app/AppServices';
 import { fontAssets } from '@/ui/fonts';
 import { Gulp } from '@/ui/Gulp';
 import { AppText } from '@/ui/components';
@@ -27,8 +28,10 @@ export default function RootLayout() {
 
   return (
     <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} onError={setDbError}>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <AppServicesProvider>
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ headerShown: false }} />
+      </AppServicesProvider>
     </SQLiteProvider>
   );
 }
