@@ -33,7 +33,14 @@
       "expo-font",
       "expo-sqlite",
       "expo-secure-store",
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#FF8A3D"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,20 +1,89 @@
 import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { goalCaption, homeSummary } from '@/features/home/homeSummary';
+import { GoalRing, StreakPill, XpBar } from '@/features/home/parts';
+import { useHomeData } from '@/features/home/useHomeData';
+import { useAiKey } from '@/features/settings/useAiKey';
 import { useSettings } from '@/features/settings/useSettings';
-import { AppText, Button, Screen, TextButton } from '@/ui/components';
+import { Gulp } from '@/ui/Gulp';
+import { AppText, Button, Card, Screen, TextButton } from '@/ui/components';
 
 export default function HomeScreen() {
   const { settings } = useSettings();
+  const data = useHomeData();
+  const { hasKey } = useAiKey(settings.aiProvider);
   if (!settings.onboardingDone) return <Redirect href="/onboarding" />;
+
+  const summary = data
+    ? homeSummary({
+        progress: data.progress,
+        counts: data.counts,
+        dailyGoal: settings.dailyGoalCards,
+        today: data.today,
+      })
+    : null;
 
   return (
     <Screen>
-      <View style={styles.center}>
-        <AppText variant="display">Gulp</AppText>
-        <AppText tone="muted">Feed me words.</AppText>
+      <View style={styles.top}>
+        <StreakPill days={summary?.streak ?? 0} />
+        <XpBar
+          level={summary?.level.level ?? 1}
+          xpIntoLevel={summary?.level.xpIntoLevel ?? 0}
+          xpForNextLevel={summary?.level.xpForNextLevel ?? 100}
+          progress={summary?.level.progress ?? 0}
+        />
       </View>
-      <TextButton label="Settings" onPress={() => router.push('/settings')} />
+
+      {hasKey === false ? (
+        <Card style={styles.setup}>
+          <AppText variant="bodyStrong">Add your AI key so Gulp can make cards.</AppText>
+          <Button label="ADD KEY" small onPress={() => router.push('/settings/ai')} />
+        </Card>
+      ) : null}
+
+      <View style={styles.center}>
+        <Gulp pose={summary?.pose ?? 'idle'} size={190} />
+        <AppText variant="title">{summary?.headline ?? ' '}</AppText>
+        <AppText tone="muted" style={styles.subline}>
+          {summary?.subline ?? ' '}
+        </AppText>
+      </View>
+
+      {summary ? (
+        <Card style={styles.goal}>
+          <View style={styles.goalRow}>
+            <GoalRing
+              done={summary.goal.done}
+              goal={summary.goal.goal}
+              fraction={summary.goal.fraction}
+            />
+            <View style={styles.goalText}>
+              <AppText variant="heading">Daily goal</AppText>
+              <AppText variant="small" tone="muted">
+                {goalCaption(summary.goal)}
+              </AppText>
+            </View>
+          </View>
+        </Card>
+      ) : null}
+
+      <View style={styles.buttons}>
+        <Button
+          label={
+            summary && summary.practiceCount > 0 ? `PRACTICE  ${summary.practiceCount}` : 'PRACTICE'
+          }
+          disabled={!summary || summary.practiceCount === 0}
+          onPress={() => router.push('/practice')}
+        />
+        <Button label="ADD WORDS" variant="outline" onPress={() => router.push('/add')} />
+      </View>
+
+      <View style={styles.links}>
+        <TextButton label="My cards" onPress={() => router.push('/cards')} />
+        <TextButton label="Settings" onPress={() => router.push('/settings')} />
+      </View>
       {__DEV__ ? (
         <Button label="KIT PREVIEW" variant="outline" small onPress={() => router.push('/kit')} />
       ) : null}
@@ -23,5 +92,13 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  setup: { marginTop: 12, gap: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  subline: { textAlign: 'center', paddingHorizontal: 12 },
+  goal: { marginBottom: 14 },
+  goalRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  goalText: { flex: 1 },
+  buttons: { gap: 10 },
+  links: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 6 },
 });

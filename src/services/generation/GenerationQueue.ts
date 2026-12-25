@@ -63,14 +63,13 @@ export class GenerationQueue {
     this.now = deps.now ?? Date.now;
   }
 
-  getState(): QueueState {
-    return this.state;
-  }
+  // Arrow properties so they can be handed straight to React's useSyncExternalStore.
+  getState = (): QueueState => this.state;
 
-  subscribe(listener: (state: QueueState) => void): () => void {
+  subscribe = (listener: (state: QueueState) => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
-  }
+  };
 
   /** Begin processing. Call once the database is ready; it also resumes cards left from last time. */
   start(): void {

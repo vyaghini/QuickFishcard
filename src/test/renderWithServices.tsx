@@ -18,6 +18,8 @@ export async function renderWithServices(
     keyStore?: MemoryKeyStore;
     client?: AiClient;
     notifications?: NotificationsApi;
+    /** Runs after the services exist but before the screen renders, to put data in the database. */
+    seed?: (services: Services) => Promise<void>;
   } = {},
 ) {
   const { db } = await createTestDb();
@@ -30,6 +32,7 @@ export async function renderWithServices(
   for (const [key, value] of Object.entries(opts.settings ?? {})) {
     await services.settings.set(key as keyof Settings, value as never);
   }
+  await opts.seed?.(services);
   await render(<ServicesContext.Provider value={services}>{ui}</ServicesContext.Provider>);
   return services;
 }
