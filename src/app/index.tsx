@@ -13,7 +13,7 @@ import { AppText, Button, Card, Screen, TextButton } from '@/ui/components';
 
 export default function HomeScreen() {
   const { settings } = useSettings();
-  const data = useHomeData();
+  const { data, celebrations } = useHomeData();
   const { hasKey } = useAiKey(settings.aiProvider);
   const [chomps, setChomps] = useState(0);
   if (!settings.onboardingDone) return <Redirect href="/onboarding" />;
@@ -48,7 +48,7 @@ export default function HomeScreen() {
       ) : null}
 
       <View style={styles.center}>
-        <ChompingGulp pose={summary?.pose ?? 'idle'} size={150} chompKey={chomps} />
+        <ChompingGulp pose={summary?.pose ?? 'idle'} size={150} chompKey={chomps + celebrations} />
         <AppText variant="title">{summary?.headline ?? ' '}</AppText>
         <AppText tone="muted" style={styles.subline}>
           {summary?.subline ?? ' '}

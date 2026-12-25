@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Redirect, router } from 'expo-router';
 
-import { MemoryKeyStore } from '@/services/ai';
+import { AiError, MemoryKeyStore } from '@/services/ai';
 import type { Services } from '@/services/createServices';
 import { localDayKey } from '@/services/gamification';
 import { renderWithServices } from '@/test/renderWithServices';
@@ -175,5 +175,69 @@ describe('Home: with cards', () => {
     expect(screen.getByRole('button', { name: 'PRACTICE' }).props.accessibilityState.disabled).toBe(
       true,
     );
+  });
+});
+
+describe('Home: coming back from practice', () => {
+  const gulp = () => screen.getByRole('image').props.accessibilityLabel as string;
+
+  it('shows the new numbers and Gulp celebrates', async () => {
+    const today = localDayKey(Date.now());
+    let services!: Services;
+    const offline = {
+      complete: async () => {
+        throw new AiError('no_network');
+      },
+      testConnection: async () => {},
+      listModels: async () => [],
+    };
+    await renderWithServices(<HomeScreen />, {
+      ...ready,
+      client: offline,
+      keyStore: await keyStore(),
+      seed: async (s) => {
+        services = s;
+        // One card that is not due, so Gulp rests until it celebrates.
+        const r = await s.repos.cards.insertPending({
+          word: 'far',
+          languageLearn: 'es',
+          languageNative: 'en',
+        });
+        if (r.ok) {
+          await s.repos.cards.update(r.card.id, {
+            status: 'ready',
+            fsrs: {
+              due: Date.now() + 9 * 86_400_000,
+              stability: 2,
+              difficulty: 3,
+              reps: 1,
+              lapses: 0,
+              state: 2,
+              learningSteps: 0,
+              lastReview: Date.now(),
+            },
+          });
+        }
+      },
+    });
+    expect(await screen.findByText('Gulp is full!')).toBeTruthy();
+    expect(gulp()).toBe('Gulp');
+
+    // A practice session happens, then Home is seen again (something wakes it to reload).
+    await services.repos.stats.saveProgress({
+      xp: 50,
+      currentStreak: 1,
+      longestStreak: 1,
+      lastActiveDate: today,
+      todayDate: today,
+      todayReviewCount: 5,
+      goalBonusDate: null,
+    });
+    services.queue.start();
+    await services.queue.add('wake'); // the queue moving makes Home reload its numbers
+
+    expect(await screen.findByLabelText('5 of 20 cards today')).toBeTruthy();
+    await waitFor(() => expect(['Gulp is hungry', 'Gulp is happy']).toContain(gulp()));
+    await services.queue.stop();
   });
 });

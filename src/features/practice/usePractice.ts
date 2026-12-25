@@ -4,6 +4,7 @@ import type { Rating } from '@/domain/types';
 import { useServices } from '@/features/app/AppServices';
 import { buildSession } from './buildSession';
 import type { PracticeSession } from './PracticeSession';
+import type { Reaction } from './ReactingGulp';
 
 // Loads the cards for a practice session and exposes where it is. The session object changes in
 // place, so the screen is told to redraw after each step.
@@ -11,6 +12,7 @@ export function usePractice() {
   const { repos, review, feedback } = useServices();
   const [session, setSession] = useState<PracticeSession | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reaction, setReaction] = useState<Reaction | null>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
@@ -45,6 +47,7 @@ export function usePractice() {
           feedback.haptic(rating === 'easy' ? 'success' : rating === 'good' ? 'medium' : 'light');
         }
         session.next(outcome.requeue ? outcome.card : null);
+        setReaction((r) => ({ key: (r?.key ?? 0) + 1, rating }));
       } catch {
         session.next(null); // the card cannot be reviewed (for example it was just removed): skip it
       } finally {
@@ -64,6 +67,7 @@ export function usePractice() {
     progress: session?.progress ?? 0,
     done: session?.done ?? false,
     busy,
+    reaction,
     rate,
   };
 }

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { PracticeCard } from '@/features/practice/PracticeCard';
+import { ReactingGulp } from '@/features/practice/ReactingGulp';
 import { usePractice } from '@/features/practice/usePractice';
 import { Gulp } from '@/ui/Gulp';
 import { AppText, Button, Screen } from '@/ui/components';
@@ -54,6 +55,7 @@ export default function Practice() {
             ]}
           />
         </View>
+        <ReactingGulp reaction={practice.reaction} />
       </View>
 
       {loading ? null : total === 0 ? (

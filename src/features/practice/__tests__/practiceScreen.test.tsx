@@ -228,3 +228,22 @@ describe('Practice screen: rating', () => {
     expect((await s.repos.stats.getProgress()).todayReviewCount).toBe(1);
   });
 });
+
+describe('Practice screen: Gulp reacts', () => {
+  const gulp = () => screen.getByRole('image').props.accessibilityLabel as string;
+
+  it('looks thoughtful after Hard and happy after Good', async () => {
+    await renderWithServices(<Practice />, {
+      seed: (svc) => seed(svc, ['uno', 'dos', 'tres'], true),
+    });
+    await screen.findByText('uno');
+    expect(gulp()).toBe('Gulp');
+    await turnOver();
+    await rate('Hard');
+    await waitFor(() => expect(gulp()).toBe('Gulp is thinking'));
+    await screen.findByText('dos');
+    await turnOver();
+    await rate('Good');
+    await waitFor(() => expect(gulp()).toBe('Gulp is happy'));
+  });
+});
