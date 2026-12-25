@@ -6,6 +6,8 @@ Sizes are relative effort: **S** (under a day), **M** (a day or two), **L** (sev
 
 ## 1. Principles
 
+**Platform order:** Android first (free to develop and test), iPhone later in M7. All code stays cross-platform: no Android-only APIs, and no iOS-hostile choices. Only testing and release work is deferred for iOS.
+
 1. **Vertical slices, logic first.** Build and test the pure logic (AI client, scheduler, XP and streak, queue) before screens. Screens then become thin.
 2. **Interfaces from the spec, nothing more.** `CardRepository`, `SettingsRepository`, `StatsRepository`, `AiProvider`, `Scheduler`, `Speaker`. UI never imports SQLite, `fetch` or `expo-speech` (SPEC 4).
 3. **Shared UI kit before screens.** Build the small component set once (Button, Card, Chip, Toggle, Header, Row, Sheet, Toast, Field). Every screen is then composed from it, which keeps code and token cost low.
@@ -54,7 +56,7 @@ design/                 mockups (reference only)
 |---|---|---|---|
 | 0.1 | Create Expo TypeScript project, Expo Router, ESLint/Prettier, Jest, strict TS | S | `npm test` and lint run clean on a hello screen |
 | 0.2 | Add `CLAUDE.md` (stack, layout, conventions, commands, interfaces) | S | file exists and matches this plan |
-| 0.3 | Development build via EAS for iOS and Android | M | app runs on a real iPhone and Android phone, not only Expo Go |
+| 0.3 | Android development build (local with Android Studio and an emulator or USB phone; EAS cloud build is the alternative) | M | app runs on an Android emulator or real Android phone as a development build, not only Expo Go |
 | 0.4 | Theme tokens (colors from the mockups, type scale, spacing, radii), Nunito font | S | one `theme.ts`, used by the kit |
 | 0.5 | UI kit v1: Button (blue, green, outline), Card, Chip, Toggle, Stepper, Header, Row/Group, Field, Sheet, Toast | M | a kit preview screen shows all components in light and dark |
 | 0.6 | Gulp mascot component (SVG poses: idle, hungry, happy, plus a thinking/error pose) | S | `<Gulp pose="hungry" size={...}/>` renders on both platforms |
@@ -127,11 +129,11 @@ design/                 mockups (reference only)
 | # | Task | Size | Done when |
 |---|---|---|---|
 | 6.1 | Export and import JSON (versioned; no API key) | M | round-trip test: export, wipe, import gives identical data |
-| 6.2 | Accessibility pass: labels, text sizes, 44pt targets, contrast, reduce motion | M | VoiceOver and TalkBack walk-through of the main flow |
+| 6.2 | Accessibility pass: labels, text sizes, 44pt targets, contrast, reduce motion | M | TalkBack walk-through of the main flow (VoiceOver is checked in M7) |
 | 6.3 | Offline pass: every offline state has a clear message | S | airplane-mode walk-through |
 | 6.4 | Sounds and final animation tuning; mascot final art, if available | M | all moments from the UX brief table |
 | 6.5 | App icon, splash, store listings, privacy text (words go to the chosen provider) | M | ready for submission |
-| 6.6 | TestFlight and Play internal testing builds; pilot | M | installable by testers |
+| 6.6 | Android release build (APK/AAB) and Play internal testing; pilot | M | installable by testers on Android |
 
 ## 4. Order and dependencies
 
@@ -158,10 +160,22 @@ Suggested build order: **M0, M1, M2, M3, M4, M5, M6.** A usable end-to-end path 
 ## 7. Decisions needed before or during M0
 
 1. **Model IDs per provider:** verify against current provider docs; choose the balanced tier from the comparison script (1.8).
-2. **Bundle and package IDs, Apple and Google developer accounts:** needed for 0.3 (device builds) and 6.6.
+2. **Android package name and a Google Play developer account** (needed for 6.6; Play charges a one-time registration fee). Apple developer account and iOS bundle ID are only needed for M7.
 3. **Trademark and store availability check for "Gulp".**
 4. **Mascot final art:** the SVG placeholder is used until an illustrator replaces it (6.4).
 5. **Sound effects:** pick or license a small set (flip, rating x3, add/eat, goal).
+
+### M7 iOS release (later, after the Android MVP)
+
+Needs Xcode (or EAS cloud builds), an Apple Developer account and an iOS bundle ID. The code is shared; this milestone is verification and release work.
+
+| # | Task | Size | Done when |
+|---|---|---|---|
+| 7.1 | iOS development build; run the full flow on a real iPhone | M | all MVP flows work |
+| 7.2 | iOS-specific checks: TTS voices per language, notification permission, keyboard and safe areas, secure-store | M | checklist passes |
+| 7.3 | VoiceOver pass; text sizes and contrast | S | main flow usable with VoiceOver |
+| 7.4 | iOS app icon, splash, App Store listing and privacy details | M | ready for submission |
+| 7.5 | TestFlight build and pilot | M | installable by testers |
 
 ## 8. Out of the MVP (see SPEC 2a)
 
