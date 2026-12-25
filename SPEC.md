@@ -1,0 +1,227 @@
+# Gulp — Product & Technical Spec
+
+Status: Draft v0.2. Input for UX design and for the later development plan.
+Items marked **[Assumption]** were not confirmed in the interview. Items marked **[Open]** need a decision.
+Repo/working name: QuickFishcard. Product name: **Gulp** (trademark and app store availability not yet checked).
+
+## 1. Vision
+
+A spaced-repetition flashcard app for language learners, in the same space as Anki, Quizlet and Gizmo. The differentiator is **effortless card creation**. The user pastes a list of words and the AI builds the cards. Practice is fun and game-like, in the spirit of Duolingo.
+
+**Mascot: Gulp**, a hungry blob-shaped fish that eats words. Adding words is feeding it, and it grows and changes color as the user levels up. Eating sounds and animations are the main feedback language. Gulp appears on Home, in the Add Words flow (eating the pasted words), in celebrations and in notifications.
+
+Platforms: iOS and Android from a single codebase.
+
+## 2. Scope
+
+### In scope (v1)
+- Home screen with fast access to Practice and Add Words
+- Bulk word entry with AI-generated cards
+- Flip-card practice with FSRS scheduling
+- Text-to-speech for words and examples
+- Gamification: streak, XP and levels, daily goal ring, sounds and animations
+- Reminder notifications at user-configured times
+- Settings (languages, content amounts, AI provider and key, and more)
+- Local-only storage, with an architecture that allows cloud sync later
+
+### Out of scope (v1)
+- Cloud sync and accounts
+- Multiple decks (v1 has one deck per language pair)
+- Camera/OCR word capture
+- Quiz-style exercises (multiple choice, typing)
+- Social features and leaderboards
+- Multiple SRS algorithms (designed for, not shipped)
+- AI-generated TTS voices
+- Monetization: v1 is free and the user brings their own API key. Revisit after the pilot. The AI provider interface leaves room for a hosted proxy later.
+
+## 3. Tech Stack
+
+| Concern | Choice | Rationale |
+|---|---|---|
+| Framework | Expo (React Native) + TypeScript | One codebase for both platforms. Concise, well-known code keeps development token cost low. |
+| Navigation | Expo Router | File-based, little boilerplate |
+| Local DB | `expo-sqlite` | Relational data, queries for due cards |
+| Key storage | `expo-secure-store` | Keychain/Keystore for the API key |
+| TTS | `expo-speech` | On-device, free, offline |
+| SRS | `ts-fsrs` | Existing FSRS implementation |
+| Animations | `react-native-reanimated` + Lottie | Card flip, confetti, streak flame, level-up |
+| Sounds | `expo-audio` | Short effects (correct, flip, level-up) |
+| Notifications | `expo-notifications` | Local scheduled reminders |
+| AI client | Single OpenAI-compatible client (`fetch`) | Base URL + key + model covers OpenAI, Gemini (compat endpoint), OpenRouter, Ollama, etc. |
+
+Exact libraries may change during planning. The constraint is to prefer maintained libraries over custom code.
+
+## 4. Architecture
+
+Goal: all persistence and AI access sit behind interfaces so storage can move to the cloud later without touching UI code.
+
+```
+UI (screens, components)
+   │
+Hooks / feature services   (addWords, getDueCards, reviewCard, ...)
+   │
+Repository interfaces      CardRepository, SettingsRepository, StatsRepository
+   │                       ├─ SqliteRepository   (v1)
+   │                       └─ CloudRepository    (future)
+   │
+Provider interfaces        AiProvider (OpenAiCompatibleProvider in v1)
+                           Scheduler  (FsrsScheduler in v1; SM-2/Leitner later)
+                           Speaker    (ExpoSpeaker in v1)
+```
+
+Rules:
+- UI never imports SQLite, `fetch` or `expo-speech` directly.
+- Every record has a stable client-generated UUID, `createdAt`, `updatedAt` and a soft-delete flag (`deletedAt`). This is groundwork for sync and conflict resolution.
+- The scheduler is an interface so the algorithm can be swapped via settings later.
+- Schema changes go through numbered migrations.
+
+## 5. Data Model
+
+**Card**
+- `id` (uuid), `word`, `languageLearn`, `languageNative`
+- `meanings[]`: `{ text, partOfSpeech? }`, written in the native language
+- `examples[]`: `{ text, translation }`, with `text` in the learning language and `translation` in the native language
+- `extraExamples[]`: fetched on demand, cached
+- `sideInfo`: etymology, usage notes, collocations, memory tips. Fetched on demand, cached. Nullable.
+- `fsrs`: `{ due, stability, difficulty, reps, lapses, state, lastReview }`
+- `createdAt`, `updatedAt`, `deletedAt`
+
+**ReviewLog**: `id`, `cardId`, `rating` (Again/Hard/Good/Easy), `reviewedAt`, `fsrsSnapshot`. Used for stats and for rescheduling.
+
+**Settings**
+- `nativeLanguage`, `learningLanguage`
+- `meaningsPerWord` (default 2)
+- `examplesPerCard` (default 3)
+- `showExampleTranslations` (default on)
+- `srsAlgorithm` (v1: `fsrs` only)
+- `dailyGoalCards`
+- `reminderTimes[]`
+- `soundEnabled`, `hapticsEnabled`
+- `reviewBeforeSave` (see 6.2)
+- AI config: `baseUrl`, `model`. The **API key lives in secure storage, not in the DB**.
+
+**Progress**: `xp`, `level`, `currentStreak`, `longestStreak`, `lastActiveDate`, `todayReviewCount`.
+
+## 6. Features
+
+### 6.1 Home
+- Greeting, streak flame, XP/level bar, daily-goal ring
+- Primary actions: **Practice** (shows due-card count) and **Add Words**
+- Secondary: Settings, and a card list/search **[Assumption: simple list for browsing and editing]**
+- Empty state for new users leads to the guided AI setup (6.9) and then Add Words
+- Gulp's size and color reflect the user's level
+
+### 6.2 Add Words
+1. A single multiline input. Words are separated by newline or comma.
+2. Tap **Generate**. The app sends one batched request, or a few chunks for large lists, to the AI provider.
+3. Progress UI while generating, with per-word status.
+4. Review is **optional by setting**: the user can choose to review before saving or save immediately. **[Open]** One of the two modes will be removed after pilot usage, so build it as a single boolean setting.
+   - Review mode: list of generated cards with deselect, edit and regenerate per word, then **Save**.
+   - Direct mode: cards are saved immediately, with a summary toast.
+5. Failures are per word. Failed words stay in the input for retry.
+6. Duplicates (same word, same language pair) are detected and skipped or flagged.
+7. Requires network. Without it, show a clear message.
+
+### 6.3 AI card generation
+- Output is structured JSON, validated against a schema. Invalid output triggers one retry.
+- Prompt inputs: word, learning language, native language, `meaningsPerWord`, `examplesPerCard`.
+- Prompt rules: the most common usage first, natural example sentences, and a translation of each example into the native language.
+- Prompts live in one file and are versioned.
+- The user's word list is sent to their configured provider, so the Settings screen should say so.
+
+### 6.4 Card
+
+**Front**
+- The word (large)
+- N example sentences in the learning language
+- 🔊 button for the word, and 🔊 per example, using on-device TTS in the learning language
+- Tap to flip
+
+**Back**
+- Meaning(s) in the native language, plus example translations
+- **More examples** button: on-demand AI call, cached on the card
+- **Learn more** button: on-demand AI call that returns side info (etymology, usage notes, common mistakes, memory tricks), cached on the card
+- Rating buttons: Again / Hard / Good / Easy
+
+### 6.5 Practice
+- Session pulls due cards, plus new cards up to a daily cap **[Assumption: 20 new cards/day default, configurable]**
+- Flip, then self-grade, which maps to FSRS ratings
+- Each review is written to ReviewLog and the card is rescheduled immediately
+- Progress bar, session summary (cards reviewed, XP earned)
+- Works fully offline, except the on-demand AI buttons, which are disabled with a hint when offline
+
+### 6.6 Gamification
+- **XP**: a flat amount per card reviewed, with a bonus for completing the daily goal. The rating (Again/Hard/Good/Easy) never affects XP, streak, goal progress or levels; it only drives FSRS scheduling. Amounts (tunable constants in one config file): 10 XP per card reviewed, +50 XP bonus once per day when the daily goal is completed. Level curve: reaching level N+1 from level N requires 100 × N XP (level 1→2 needs 100, 2→3 needs 200, and so on). Gulp's growth stage changes every 5 levels **[Assumption]**.
+- **Streak**: counts consecutive days with at least one review. Day boundary uses local time. A streak freeze is out of scope for v1.
+- **Daily goal ring**: reviews today / `dailyGoalCards`.
+- **Animations**: card flip, rating feedback, confetti on session or goal completion, streak flame, level-up.
+- **Sounds**: flip, grade, completion, level-up. Global mute in settings.
+- **Haptics** on ratings **[Assumption]**.
+
+### 6.7 Notifications
+- Local scheduled notifications at user-configured times of day (multiple allowed)
+- Permission requested in context, not at first launch
+- Copy is friendly and mentions streak or due count. Content is static at scheduling time **[Assumption]**.
+- If the daily goal is already met, skipping that day's reminder is a nice-to-have **[Open]**
+
+### 6.8 Settings
+- Native language and learning language
+- Number of meanings per word, and examples per card
+- Show example translations (toggle)
+- Repetition algorithm (v1 shows FSRS only, structured so more can be added)
+- Daily goal, new cards per day
+- Reminder times
+- Review before saving (toggle)
+- Sound and haptics
+- **AI provider**: base URL, model, API key (masked), and a **Test connection** button
+- Data: export/import as a single versioned JSON file (cards, review logs, progress, settings; never the API key)
+
+### 6.9 First-run onboarding (guided AI setup)
+1. Pick native language and learning language (see 8, Localization).
+2. Pick an AI provider preset: OpenAI, Google Gemini, OpenRouter or Custom (base URL).
+3. Each preset shows a link to that provider's API key page and short instructions.
+4. Paste the key, then **Test connection**. Success is celebrated by Gulp.
+5. Each preset has a default model (the provider's best-quality tier), which the user can change in Settings.
+6. Onboarding can be skipped and resumed from Settings. Practice and browsing work without a key.
+
+## 7. UX Direction
+
+- Playful, bright and encouraging, in the spirit of Duolingo. Rounded shapes, bold colors, and Gulp the fish as the mascot.
+- Every meaningful action has feedback in the form of motion, sound or haptics.
+- Large tap targets, one primary action per screen, usable one-handed.
+- Light and dark themes **[Assumption]**.
+- Accessibility: dynamic text size, VoiceOver/TalkBack labels, and animations that respect reduced-motion.
+- Screens to design: Onboarding/first-run, Home, Add Words (input, generating, review), Practice (front, back, session summary), Card list/detail/edit, Settings, Level-up/streak celebrations.
+
+## 8. Non-Functional Requirements
+
+- **Privacy**: no backend and no analytics in v1. Data leaves the device only as requests to the user's chosen AI provider.
+- **Security**: the API key is stored only in secure storage and never logged.
+- **Performance**: opening Practice takes under 300 ms from a local query. Animations run at 60 fps on mid-range devices.
+- **Offline**: everything except card generation and on-demand AI content works offline.
+- **Cost**: the user pays their own AI usage. Batch requests and cache all generated content to keep it low.
+- **Error handling**: bad key, network failure, rate limit and malformed AI output each get a specific, friendly message.
+- **Localization**: UI in English for v1 **[Assumption]**. Supported languages for v1 (any pair, native and learning): English, Spanish, French, German, Italian, Portuguese, Polish. All are left-to-right; RTL support is out of scope for v1.
+- **TTS availability**: Polish and other voices depend on what is installed on the device. Detect missing voices and show a hint instead of failing silently.
+
+## 9. Future (architect for, don't build)
+
+- Cloud sync and accounts through a `CloudRepository`
+- Multiple decks
+- Additional SRS algorithms (SM-2, Leitner) chosen in settings
+- Native Anthropic/Gemini adapters
+- AI-generated TTS voices
+- Quiz exercise types
+- Camera/OCR capture
+- Streak freezes, achievements, leagues
+
+## 10. Open Questions
+
+Decided:
+- **Default models**: each provider preset defaults to that provider's best-quality tier, not the cheapest. Exact model IDs are verified against provider docs at planning time and stored in one preset file so they are easy to update. Users can override the model in Settings.
+- **Export/import**: a single versioned JSON file containing cards, review logs, progress and settings. The API key is never included. Saved or shared through the OS share sheet.
+- **Review mode**: both modes ship as one boolean setting. The pilot decides which is kept.
+
+Still open:
+1. Trademark and app store clearance for "Gulp". A quick web search found no language-learning app or trademark named Gulp, but it was not conclusive (the name is also a well-known JavaScript build tool). Check the USPTO database and both app stores directly, and get legal advice before committing to the name.
+2. Monetization after the pilot, since a bring-your-own-key model limits mainstream appeal.
