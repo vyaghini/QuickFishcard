@@ -1,4 +1,4 @@
-import type { AiClient } from '../ai';
+import type { AiClient } from '../ai/types';
 import { parseCardReply, type CardReply } from './parseCard';
 import { buildCardPrompt, MAX_WORD_LENGTH, type CardPromptInput } from './prompts';
 import { requestWithRetry } from './requestJson';

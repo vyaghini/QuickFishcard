@@ -20,6 +20,7 @@ Use Node 22: `nvm use` (the repo has `.nvmrc`; the machine default is Node 16).
 - `npm run lint`, `npm run typecheck`, `npm run format`
 - Install packages with `npx @expo/agent-cli install <pkg>`, never `npm install <pkg>`
 - Android builds need: `export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools` and `export JAVA_HOME=$HOME/.sdkman/candidates/java/17.0.4-tem` (SDK platform 36 and build-tools 36.0.0 are installed with Homebrew). Check the phone with `adb devices`; run the app with `npx expo run:android`.
+- `npm run compare -- --lang es`: compares the AI providers on 20 words (needs GEMINI_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY in the environment; `--dry` runs with a fake model). Reports go to `scripts/output/` (git-ignored).
 - Before finishing a task: lint, typecheck and tests must all pass
 
 ## Layout

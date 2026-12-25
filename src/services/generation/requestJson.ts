@@ -1,4 +1,4 @@
-import { AiError, type AiClient } from '../ai';
+import { AiError, type AiClient } from '../ai/types';
 import { buildRetryPrompt, type Prompt } from './prompts';
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; problems: string[] };
