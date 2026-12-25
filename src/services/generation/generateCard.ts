@@ -1,17 +1,11 @@
-import { AiError, type AiClient } from '../ai';
-import {
-  buildCardPrompt,
-  buildRetryPrompt,
-  MAX_WORD_LENGTH,
-  type CardPromptInput,
-} from './prompts';
+import type { AiClient } from '../ai';
 import { parseCardReply, type CardReply } from './parseCard';
+import { buildCardPrompt, MAX_WORD_LENGTH, type CardPromptInput } from './prompts';
+import { requestWithRetry } from './requestJson';
 
 export type GenerateCardInput = CardPromptInput & { signal?: AbortSignal };
 
-// Asks the model for the card content. A reply that cannot be used gets exactly one second
-// attempt that says what was wrong. Network, key and rate-limit errors are not retried here:
-// they pass through as AiError so the queue can decide when to try again.
+// Asks the model for the card content (see requestWithRetry for the retry rule).
 export async function generateCardContent(
   client: AiClient,
   input: GenerateCardInput,
@@ -25,35 +19,13 @@ export async function generateCardContent(
   }
 
   const limits = { meanings: input.meaningsPerWord, examples: input.examplesPerCard };
-  const prompt = buildCardPrompt({ ...input, word });
-
-  const first = await attempt(client, prompt, limits, input.signal);
-  if (first.ok) return first.reply;
-
-  const retryPrompt = buildRetryPrompt(prompt, first.problems);
-  const second = await attempt(client, retryPrompt, limits, input.signal);
-  if (second.ok) return second.reply;
-
-  throw new AiError('bad_output', { detail: second.problems.join(' ') });
-}
-
-type Attempt = { ok: true; reply: CardReply } | { ok: false; problems: string[] };
-
-async function attempt(
-  client: AiClient,
-  prompt: { system: string; user: string },
-  limits: { meanings: number; examples: number },
-  signal?: AbortSignal,
-): Promise<Attempt> {
-  let reply: string;
-  try {
-    reply = await client.complete({ ...prompt, json: true, signal });
-  } catch (error) {
-    // An empty or unreadable reply counts as a bad attempt. Everything else is passed on.
-    if (error instanceof AiError && error.kind === 'bad_output') {
-      return { ok: false, problems: ['The reply was empty or unreadable.'] };
-    }
-    throw error;
-  }
-  return parseCardReply(reply, limits);
+  return requestWithRetry(
+    client,
+    buildCardPrompt({ ...input, word }),
+    (text) => {
+      const result = parseCardReply(text, limits);
+      return result.ok ? { ok: true, value: result.reply } : result;
+    },
+    input.signal,
+  );
 }
