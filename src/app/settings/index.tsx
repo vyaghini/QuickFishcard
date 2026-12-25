@@ -6,10 +6,12 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { LANGUAGES, languageName } from '@/domain/languages';
 import { formatTime12h } from '@/domain/time';
 import { useAiKey } from '@/features/settings/useAiKey';
+import { VoiceSheet } from '@/features/settings/VoiceSheet';
 import { useLanguageChoice } from '@/features/settings/useLanguageChoice';
 import { useBackup } from '@/features/settings/useBackup';
 import { useSettings } from '@/features/settings/useSettings';
 import { PRESETS } from '@/services/ai';
+import { voiceLabel } from '@/services/speech';
 import {
   AppText,
   Button,
@@ -35,6 +37,8 @@ export default function SettingsScreen() {
   const { hasKey } = useAiKey(settings.aiProvider);
   const [picker, setPicker] = useState<Picker>(null);
   const [privacy, setPrivacy] = useState(false);
+  const [voices, setVoices] = useState(false);
+  const voiceId = settings.voices[settings.learningLanguage];
   const close = () => setPicker(null);
   const backup = useBackup();
 
@@ -63,6 +67,11 @@ export default function SettingsScreen() {
             label="I'm learning"
             value={languageName(learning)}
             onPress={() => setPicker('learning')}
+          />
+          <Row
+            label="Voice"
+            value={voiceId ? voiceLabel(voiceId) : 'Automatic'}
+            onPress={() => setVoices(true)}
           />
         </Group>
 
@@ -230,6 +239,19 @@ export default function SettingsScreen() {
         options={COUNTS}
         value={settings.newCardsPerDay}
         onPick={(v) => set('newCardsPerDay', v)}
+      />
+      <VoiceSheet
+        visible={voices}
+        onClose={() => setVoices(false)}
+        language={settings.learningLanguage}
+        chosen={voiceId}
+        onPick={(voice) => {
+          const { [settings.learningLanguage]: _removed, ...others } = settings.voices;
+          void set(
+            'voices',
+            voice === null ? others : { ...others, [settings.learningLanguage]: voice },
+          );
+        }}
       />
       <Sheet visible={privacy} onClose={() => setPrivacy(false)} title="Privacy">
         <AppText tone="muted">

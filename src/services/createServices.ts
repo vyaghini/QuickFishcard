@@ -92,7 +92,7 @@ export function createServices(
       runInTransaction: (task) => db.withTransactionAsync(task),
     }),
     reminders: new ReminderService(deps.notifications ?? new ExpoNotifications()),
-    speaker: deps.speaker ?? new ExpoSpeaker(),
+    speaker: deps.speaker ?? new ExpoSpeaker((language) => settings.get().voices[language]),
     clipboard: deps.clipboard ?? new ExpoClipboardReader(),
     feedback: new Feedback(
       deps.soundPlayer ?? new ExpoSoundPlayer(),

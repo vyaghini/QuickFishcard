@@ -49,7 +49,10 @@ async function withServices(ui: ReactNode, speaker: Speaker, soundPlayer = { pla
 }
 const speakerThat = (result: 'spoken' | 'no_voice' = 'spoken') => {
   const speak = jest.fn(async () => result);
-  return { speaker: { speak, stop: jest.fn() } as Speaker, speak };
+  return {
+    speaker: { speak, stop: jest.fn(), voicesFor: jest.fn(async () => []) } as Speaker,
+    speak,
+  };
 };
 
 describe('CardFront', () => {
@@ -120,7 +123,11 @@ describe('CardFront', () => {
 
   it('explains when the phone has no voice for the language, and clears it when speech works', async () => {
     const speak = jest.fn().mockResolvedValueOnce('no_voice').mockResolvedValueOnce('spoken');
-    await withServices(<CardFront card={card} />, { speak, stop: jest.fn() });
+    await withServices(<CardFront card={card} />, {
+      speak,
+      stop: jest.fn(),
+      voicesFor: jest.fn(async () => []),
+    });
     await fireEvent.press(screen.getByRole('button', { name: 'Hear aprovechar' }));
     expect(await screen.findByText(/No Spanish voice is installed/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Hear aprovechar' }));

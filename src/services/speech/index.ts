@@ -1,2 +1,12 @@
 export type { SpeakResult, Speaker } from './types';
-export { hasVoiceFor, SPEECH_LOCALE, voiceMatches } from './voices';
+export {
+  describeVoice,
+  hasVoiceFor,
+  pickVoice,
+  rankVoices,
+  SAMPLE_TEXT,
+  SPEECH_LOCALE,
+  voiceLabel,
+  voiceMatches,
+  type VoiceOption,
+} from './voices';

@@ -373,6 +373,19 @@ describe('reading a file', () => {
     expect(Object.keys(DEFAULT_SETTINGS)).not.toContain('apiKey');
   });
 
+  it('keeps chosen voices for known languages, and drops anything else in that setting', () => {
+    const backup = parseBackup(
+      JSON.stringify({
+        ...good(),
+        settings: { voices: { pl: 'pl-pl-x-oda-local', xx: 'nope', de: 5, es: '' } },
+      }),
+    );
+    expect(backup.settings.voices).toEqual({ pl: 'pl-pl-x-oda-local' });
+    expect(
+      parseBackup(JSON.stringify({ ...good(), settings: { voices: 'oops' } })).settings,
+    ).toEqual({});
+  });
+
   it('reads cards written with extra unknown fields', () => {
     const backup = parseBackup(
       JSON.stringify({ ...good(), cards: [{ ...validCard, futureField: { a: 1 } }] }),

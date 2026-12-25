@@ -43,7 +43,11 @@ export async function renderWithServices(
       pickAndRead: async () => null,
     },
     clipboard: opts.clipboard ?? { readText: async () => '' },
-    speaker: opts.speaker ?? { speak: async () => 'spoken', stop: () => {} },
+    speaker: opts.speaker ?? {
+      speak: async () => 'spoken',
+      voicesFor: async () => [],
+      stop: () => {},
+    },
   });
   await services.settings.load();
   for (const [key, value] of Object.entries(opts.settings ?? {})) {

@@ -174,6 +174,15 @@ export function readSettings(v: unknown): Partial<Settings> {
   for (const [key, fallback] of Object.entries(DEFAULT_SETTINGS)) {
     if (!(key in v)) continue;
     const value = v[key];
+    if (key === 'voices') {
+      // Chosen voices: keep only text identifiers for languages Gulp has.
+      if (isObj(value)) {
+        out[key] = Object.fromEntries(
+          Object.entries(value).filter(([lang, id]) => LANGS.has(lang) && str(id) && id.length > 0),
+        );
+      }
+      continue;
+    }
     if (fallback === null || typeof value === typeof fallback || value === null) out[key] = value;
   }
   return out as Partial<Settings>;

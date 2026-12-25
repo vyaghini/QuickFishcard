@@ -43,7 +43,10 @@ async function show(ui: ReactNode, speaker: Speaker) {
 }
 const speakerThat = (result: 'spoken' | 'no_voice' = 'spoken') => {
   const speak = jest.fn(async () => result);
-  return { speaker: { speak, stop: jest.fn() } as Speaker, speak };
+  return {
+    speaker: { speak, stop: jest.fn(), voicesFor: jest.fn(async () => []) } as Speaker,
+    speak,
+  };
 };
 
 describe('CardBack: hearing the card', () => {
@@ -79,7 +82,11 @@ describe('CardBack: hearing the card', () => {
 
   it('clears that note once a voice works', async () => {
     const speak = jest.fn().mockResolvedValueOnce('no_voice').mockResolvedValue('spoken');
-    await show(<CardBack card={card} />, { speak, stop: jest.fn() } as Speaker);
+    await show(<CardBack card={card} />, {
+      speak,
+      stop: jest.fn(),
+      voicesFor: jest.fn(async () => []),
+    } as Speaker);
     await fireEvent.press(screen.getByRole('button', { name: 'Hear okno' }));
     expect(await screen.findByText(/No Polish voice/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Hear okno' }));
