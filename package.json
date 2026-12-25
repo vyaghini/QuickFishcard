@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/nunito": "^0.4.2",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "eslint": "^9.39.5",
