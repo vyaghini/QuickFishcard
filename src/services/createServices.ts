@@ -1,6 +1,7 @@
 import { createRepositories, type Repositories, type SqlDb } from '@/data/repositories';
 import { SettingsStore } from '@/data/SettingsStore';
-import { createAiClient, SecureKeyStore, type KeyStore } from './ai';
+import { createAiClient, SecureKeyStore, type AiClient, type KeyStore } from './ai';
+import type { Settings } from '@/domain/settings';
 import { CardGenerator } from './generation/CardGenerator';
 import { GenerationQueue } from './generation/GenerationQueue';
 import { FsrsScheduler, type Scheduler } from './scheduler';
@@ -12,23 +13,31 @@ export type Services = {
   generator: CardGenerator;
   queue: GenerationQueue;
   scheduler: Scheduler;
+  /** Checks the saved key and chosen model with one tiny request. Throws AiError on failure. */
+  testAiConnection: () => Promise<void>;
 };
 
 // Builds every service once, from the open database. Screens get them through useServices().
-export function createServices(db: SqlDb, deps: { keyStore?: KeyStore } = {}): Services {
+export function createServices(
+  db: SqlDb,
+  deps: { keyStore?: KeyStore; createClient?: (settings: Settings) => AiClient } = {},
+): Services {
   const repos = createRepositories(db);
   const keyStore = deps.keyStore ?? new SecureKeyStore();
+  const createClient = deps.createClient ?? ((s: Settings) => createAiClient(s, { keyStore }));
+  const settings = new SettingsStore(repos.settings);
   const generator = new CardGenerator({
     cards: repos.cards,
     settings: repos.settings,
-    createClient: (s) => createAiClient(s, { keyStore }),
+    createClient,
   });
   return {
     repos,
-    settings: new SettingsStore(repos.settings),
+    settings,
     keyStore,
     generator,
     queue: new GenerationQueue({ cards: repos.cards, settings: repos.settings, generator }),
     scheduler: new FsrsScheduler(),
+    testAiConnection: () => createClient(settings.get()).testConnection(),
   };
 }
