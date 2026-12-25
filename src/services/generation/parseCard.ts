@@ -1,6 +1,8 @@
 import type { Example, Meaning } from '@/domain/types';
 
 export type CardContent = {
+  /** The infinitive, when the word that was added is a conjugated verb. Otherwise null. */
+  headword: string | null;
   partOfSpeech: string | null;
   meanings: Meaning[];
   examples: Example[];
@@ -14,6 +16,7 @@ export type ParseResult = { ok: true; reply: CardReply } | { ok: false; problems
 const MAX_MEANING = 200;
 const MAX_EXAMPLE = 300;
 const MAX_REASON = 300;
+const MAX_HEADWORD = 80;
 
 // Models often wrap JSON in a code fence or add a sentence around it. Take the outermost object.
 export function extractJson(text: string): unknown {
@@ -93,11 +96,19 @@ export function parseCardReply(
   if (problems.length > 0) return { ok: false, problems };
 
   const pos = typeof data.partOfSpeech === 'string' ? data.partOfSpeech.trim().toLowerCase() : '';
+  const partOfSpeech = pos && pos.length <= 30 ? pos : null;
+  // Only a verb is renamed to its infinitive, and only to a single line of plain text.
+  const headword = partOfSpeech === 'verb' ? text(data.word, MAX_HEADWORD) : null;
   return {
     ok: true,
     reply: {
       kind: 'card',
-      content: { partOfSpeech: pos && pos.length <= 30 ? pos : null, meanings, examples },
+      content: {
+        headword: headword !== null && !/[\r\n]/.test(headword) ? headword : null,
+        partOfSpeech,
+        meanings,
+        examples,
+      },
     },
   };
 }

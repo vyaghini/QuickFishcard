@@ -103,6 +103,7 @@ const styles = StyleSheet.create({
   wrap: { marginBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   field: { flex: 1 },
-  add: { width: 86 },
+  // Wide enough for the + icon and the label at full size.
+  add: { width: 116 },
   status: { marginTop: 6, marginLeft: 4 },
 });

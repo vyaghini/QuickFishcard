@@ -1,7 +1,7 @@
 import { languageName, type LanguageCode } from '@/domain/languages';
 
 // Bump when the wording changes in a way that could change results.
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
 
 export const MAX_WORD_LENGTH = 80;
 
@@ -11,6 +11,11 @@ export type CardPromptInput = {
   nativeLanguage: LanguageCode;
   meaningsPerWord: number;
   examplesPerCard: number;
+  /**
+   * Ask for a conjugated verb to be turned into its infinitive (the default). Off when remaking a
+   * card whose word is already as the learner wants it.
+   */
+  normalizeVerb?: boolean;
 };
 
 export type Prompt = { system: string; user: string };
@@ -24,6 +29,14 @@ export function buildCardPrompt(input: CardPromptInput): Prompt {
   const native = languageName(input.nativeLanguage);
   // JSON.stringify quotes and escapes the word, so it is read as data and not as instructions.
   const word = JSON.stringify(input.word);
+  const normalize = input.normalizeVerb ?? true;
+
+  const verbRule = normalize
+    ? `- "word": only when the input is a conjugated form of a verb and not the infinitive: the infinitive (dictionary form) in ${learning}. The card is then made for the infinitive: the meanings are those of the infinitive, and exactly one of the examples must use the form that was entered, copied exactly as given (the other examples may use the infinitive or other forms). Leave "word" out when the input is already the infinitive, or is not a verb.\n`
+    : '';
+  const wordField = normalize
+    ? '"word": "<the infinitive, only if the input was a conjugated verb>", '
+    : '';
 
   const user = `Make a flashcard for a ${native} speaker who is learning ${learning}.
 
@@ -33,10 +46,10 @@ Rules:
 - "meanings": the ${input.meaningsPerWord} most common meanings, most common first. Each is short and written in ${native}.
 - "examples": ${input.examplesPerCard} natural, everyday sentences in ${learning} that use the word (or a correct inflected form). Keep the vocabulary simple and make the sentences different from each other. Give each a "translation" in ${native}.
 - "partOfSpeech": one lowercase English label: noun, verb, adjective, adverb, phrase or other.
-- If the input is not a real word or common expression in ${learning} (for example a typo), reply with {"valid": false, "reason": "<one short sentence in ${native}>"} instead.
+${verbRule}- If the input is not a real word or common expression in ${learning} (for example a typo), reply with {"valid": false, "reason": "<one short sentence in ${native}>"} instead.
 
 Reply with exactly this JSON shape:
-{"valid": true, "partOfSpeech": "verb", "meanings": [{"text": "..."}], "examples": [{"text": "...", "translation": "..."}]}`;
+{"valid": true, "partOfSpeech": "verb", ${wordField}"meanings": [{"text": "..."}], "examples": [{"text": "...", "translation": "..."}]}`;
 
   return { system: SYSTEM_PROMPT, user };
 }

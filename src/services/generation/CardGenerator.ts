@@ -72,7 +72,17 @@ export class CardGenerator {
 
     if (reply.kind === 'rejected') return this.fail(cardId, reply.reason);
 
+    // A conjugated verb becomes a card for its infinitive.
+    const word = await this.headwordFor(card, reply.content.headword);
+    if (word === 'taken') {
+      return this.fail(
+        cardId,
+        `“${reply.content.headword}” (the infinitive of “${card.word}”) is already in your deck.`,
+      );
+    }
+
     const updated = await this.deps.cards.update(cardId, {
+      ...(word === null ? {} : { word }),
       status: 'ready',
       errorMessage: null,
       partOfSpeech: reply.content.partOfSpeech,
@@ -103,6 +113,7 @@ export class CardGenerator {
         nativeLanguage: card.languageNative,
         meaningsPerWord: settings.meaningsPerWord,
         examplesPerCard: settings.examplesPerCard,
+        normalizeVerb: false, // the word is already as the learner wants it
         signal,
       });
     } catch (error) {
@@ -152,6 +163,21 @@ export class CardGenerator {
       signal,
     );
     return this.save(cardId, { sideInfo: sections });
+  }
+
+  /**
+   * The word to rename the card to, or null to keep it as it is. 'taken' means the infinitive
+   * already has a card of its own, so this one would be a duplicate.
+   */
+  private async headwordFor(card: Card, headword: string | null): Promise<string | 'taken' | null> {
+    if (headword === null) return null;
+    const existing = await this.deps.cards.findByWord(
+      headword,
+      card.languageLearn,
+      card.languageNative,
+    );
+    if (existing === null) return headword;
+    return existing.id === card.id ? null : 'taken';
   }
 
   private async fail(cardId: string, message: string): Promise<GenerateOutcome> {

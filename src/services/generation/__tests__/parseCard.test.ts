@@ -69,3 +69,38 @@ describe('parseCardReply', () => {
     expect(ok.ok && ok.reply).toEqual({ kind: 'rejected', reason: 'Typo.' });
   });
 });
+
+describe('parseCardReply: the infinitive of a conjugated verb', () => {
+  const base = {
+    valid: true,
+    partOfSpeech: 'verb',
+    meanings: [{ text: 'to wake up early' }],
+    examples: [{ text: 'Madrugó.', translation: 'She got up early.' }],
+  };
+  const parse = (extra: object) => {
+    const r = parseCardReply(JSON.stringify({ ...base, ...extra }), { meanings: 2, examples: 3 });
+    if (!r.ok || r.reply.kind !== 'card') throw new Error('expected a card');
+    return r.reply.content;
+  };
+
+  it('reads the headword of a verb', () => {
+    expect(parse({ word: ' madrugar ' }).headword).toBe('madrugar');
+  });
+
+  it('has none when the model leaves it out', () => {
+    expect(parse({}).headword).toBeNull();
+  });
+
+  it('ignores it for anything that is not a verb', () => {
+    expect(parse({ partOfSpeech: 'noun', word: 'madrugar' }).headword).toBeNull();
+  });
+
+  it.each([
+    ['not text', 5],
+    ['empty', '  '],
+    ['several lines', 'a\nb'],
+    ['too long', 'x'.repeat(81)],
+  ])('ignores a headword that is %s', (_name, word) => {
+    expect(parse({ word }).headword).toBeNull();
+  });
+});

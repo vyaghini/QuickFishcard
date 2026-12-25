@@ -178,6 +178,77 @@ describe('generateCard', () => {
   });
 });
 
+describe('verbs', () => {
+  const conjugated = {
+    ...cardReply,
+    word: 'aprovechar',
+    examples: [
+      { text: 'Ayer aprovechó el sol.', translation: 'Yesterday she made the most of the sun.' },
+      { text: 'Hay que aprovechar el tiempo.', translation: 'We should make the most of time.' },
+    ],
+  };
+
+  it('makes the card for the infinitive when a conjugated form was added, keeping the example with that form', async () => {
+    const { generator, cards, id } = await setup([conjugated]);
+    await cards.update(id, { word: 'aprovechó' });
+    const outcome = await generator.generateCard(id);
+    expect(outcome.status).toBe('ready');
+    const card = await cards.get(id);
+    expect(card?.word).toBe('aprovechar');
+    expect(card?.examples.map((e) => e.text)).toContain('Ayer aprovechó el sol.');
+    expect(await cards.findByWord('aprovechó', 'es', 'en')).toBeNull();
+    expect((await cards.findByWord('aprovechar', 'es', 'en'))?.id).toBe(id);
+  });
+
+  it('asks the model for the infinitive when making a card', async () => {
+    const { generator, id, requests } = await setup([cardReply]);
+    await generator.generateCard(id);
+    expect(requests[0].user).toMatch(/infinitive/);
+  });
+
+  it('leaves the word alone when the model gives the same one back, in any case', async () => {
+    const { generator, cards, id } = await setup([{ ...cardReply, word: 'Aprovechar' }]);
+    await generator.generateCard(id);
+    expect((await cards.get(id))?.word).toBe('aprovechar');
+  });
+
+  it('does not rename anything that is not a verb', async () => {
+    const { generator, cards, id } = await setup([
+      { ...cardReply, partOfSpeech: 'noun', word: 'otra' },
+    ]);
+    await generator.generateCard(id);
+    expect((await cards.get(id))?.word).toBe('aprovechar');
+  });
+
+  it('fails the card, saying why, when the infinitive already has its own card', async () => {
+    const { generator, cards, id } = await setup([conjugated]);
+    const second = await cards.insertPending({
+      word: 'aprovechó',
+      languageLearn: 'es',
+      languageNative: 'en',
+    });
+    if (!second.ok) throw new Error('setup');
+    const outcome = await generator.generateCard(second.card.id);
+    expect(outcome.status).toBe('failed');
+    const card = await cards.get(second.card.id);
+    expect(card?.status).toBe('failed');
+    expect(card?.word).toBe('aprovechó');
+    expect(card?.errorMessage).toMatch(/aprovechar.*aprovechó.*already in your deck/);
+    expect((await cards.get(id))?.word).toBe('aprovechar'); // the first card is untouched
+  });
+
+  it('does not rename a card when it is regenerated, and does not ask for an infinitive', async () => {
+    const { generator, cards, id, requests } = await setup([
+      cardReply,
+      { ...cardReply, word: 'otro' },
+    ]);
+    await generator.generateCard(id);
+    await generator.regenerateCard(id);
+    expect((await cards.get(id))?.word).toBe('aprovechar');
+    expect(requests[1].user).not.toMatch(/infinitive/);
+  });
+});
+
 describe('moreExamples', () => {
   it('fetches new examples and keeps them on the card', async () => {
     const { generator, id, requests } = await setup([cardReply, moreReply]);
