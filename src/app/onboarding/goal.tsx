@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatTime12h, toggleTime } from '@/domain/time';
 import { OnboardingFrame } from '@/features/onboarding/OnboardingFrame';
+import { useReminderActions } from '@/features/settings/useReminderActions';
 import { useSettings } from '@/features/settings/useSettings';
 import { Gulp } from '@/ui/Gulp';
 import { AppText, Button, Card, Chip, TextButton, TimeSheet } from '@/ui/components';
@@ -20,10 +21,12 @@ const SUGGESTED_TIMES = ['08:00', '13:00', '20:30'];
 export default function Goal() {
   const { colors } = useTheme();
   const { settings, set } = useSettings();
+  const { turnOn } = useReminderActions();
   const [picking, setPicking] = useState(false);
 
   const finish = async (saveChoices: boolean) => {
-    if (saveChoices) await set('remindersEnabled', settings.reminderTimes.length > 0);
+    // Reminders are switched on here, which is when the phone asks for permission.
+    if (saveChoices && settings.reminderTimes.length > 0) await turnOn();
     await set('onboardingDone', true);
     router.replace('/');
   };

@@ -3,20 +3,28 @@ import type { ReactElement } from 'react';
 
 import { createTestDb } from '@/data/testing/testDb';
 import { ServicesContext } from '@/features/app/AppServices';
+import { fakeNotifications } from './fakeNotifications';
 import { MemoryKeyStore } from '@/services/ai';
 import { createServices, type Services } from '@/services/createServices';
 import type { Settings } from '@/domain/settings';
 import type { AiClient } from '@/services/ai';
+import type { NotificationsApi } from '@/services/notifications';
 
 // Renders a screen with real services on an in-memory database and a fake key store.
 export async function renderWithServices(
   ui: ReactElement,
-  opts: { settings?: Partial<Settings>; keyStore?: MemoryKeyStore; client?: AiClient } = {},
+  opts: {
+    settings?: Partial<Settings>;
+    keyStore?: MemoryKeyStore;
+    client?: AiClient;
+    notifications?: NotificationsApi;
+  } = {},
 ) {
   const { db } = await createTestDb();
   const services: Services = createServices(db, {
     keyStore: opts.keyStore ?? new MemoryKeyStore(),
     createClient: opts.client ? () => opts.client as AiClient : undefined,
+    notifications: opts.notifications ?? fakeNotifications(),
   });
   await services.settings.load();
   for (const [key, value] of Object.entries(opts.settings ?? {})) {

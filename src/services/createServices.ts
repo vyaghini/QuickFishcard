@@ -4,6 +4,9 @@ import { createAiClient, SecureKeyStore, type AiClient, type KeyStore } from './
 import type { Settings } from '@/domain/settings';
 import { CardGenerator } from './generation/CardGenerator';
 import { GenerationQueue } from './generation/GenerationQueue';
+import { ExpoNotifications } from './notifications/expoNotifications';
+import { ReminderService } from './notifications/ReminderService';
+import type { NotificationsApi } from './notifications/types';
 import { FsrsScheduler, type Scheduler } from './scheduler';
 
 export type Services = {
@@ -13,6 +16,7 @@ export type Services = {
   generator: CardGenerator;
   queue: GenerationQueue;
   scheduler: Scheduler;
+  reminders: ReminderService;
   /** Checks the saved key and chosen model with one tiny request. Throws AiError on failure. */
   testAiConnection: () => Promise<void>;
   /** The model ids offered by the chosen provider. Throws AiError on failure. */
@@ -22,7 +26,11 @@ export type Services = {
 // Builds every service once, from the open database. Screens get them through useServices().
 export function createServices(
   db: SqlDb,
-  deps: { keyStore?: KeyStore; createClient?: (settings: Settings) => AiClient } = {},
+  deps: {
+    keyStore?: KeyStore;
+    createClient?: (settings: Settings) => AiClient;
+    notifications?: NotificationsApi;
+  } = {},
 ): Services {
   const repos = createRepositories(db);
   const keyStore = deps.keyStore ?? new SecureKeyStore();
@@ -40,6 +48,7 @@ export function createServices(
     generator,
     queue: new GenerationQueue({ cards: repos.cards, settings: repos.settings, generator }),
     scheduler: new FsrsScheduler(),
+    reminders: new ReminderService(deps.notifications ?? new ExpoNotifications()),
     testAiConnection: () => createClient(settings.get()).testConnection(),
     listAiModels: () => createClient(settings.get()).listModels(),
   };
