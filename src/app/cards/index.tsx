@@ -76,7 +76,11 @@ function Row({
       <Card tone={failed ? 'danger' : 'surface'} style={styles.row}>
         <View style={styles.rowText}>
           <AppText variant="heading">{card.word}</AppText>
-          <AppText variant="caption" tone={failed ? 'danger' : 'muted'} numberOfLines={1}>
+          <AppText
+            variant="caption"
+            tone={failed ? 'danger' : 'muted'}
+            numberOfLines={failed ? 3 : 1}
+          >
             {subtitle}
           </AppText>
         </View>
