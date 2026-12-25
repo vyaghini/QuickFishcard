@@ -65,6 +65,7 @@ Design needs:
 ### 6.2 Home
 - Gulp front and center, sized and colored for the user's level.
 - **Streak** (flame), **XP and level** bar, **daily goal ring**.
+- **Quick-add bar**: one line field with an Add button, above the goal ring. Placeholder "Type a word to feed Gulp". A small status line under it shows the last word added and its state (queued, ready, failed).
 - Two primary buttons: **Practice** (with the due-card count) and **Add Words**.
 - Secondary: browse cards, settings.
 - States: new user (setup prompt), due cards waiting, nothing due ("Gulp is full"), goal complete, streak at risk (Gulp sleepy).
@@ -74,11 +75,18 @@ Flow: **Input → Generating → (Review) → Done**
 
 - **Input**: one large multiline field with a hint such as "One word per line or separated by commas." A Generate button. Optional paste-from-clipboard shortcut. Show how many words were detected.
 - **Generating**: Gulp eats the words one by one as they are processed, with per-word status (waiting, done, failed). Allow the user to leave the screen without losing progress **[needs decision]**.
-- **Review** (setting-controlled): list of generated cards with select/deselect, tap-to-edit, regenerate per word, and one Save button. Gulp reacts to saving.
+- **Review** (setting-controlled): a plain list of generated cards with no checkboxes and no per-row buttons, plus one Save button. Swiping a card left reveals a red Remove action (a full swipe removes it) and shows a 5-second Undo toast. A chevron on each card shows it is tappable. Tapping a card opens the full-screen **card editor** (word, part of speech, meanings, examples with translations; Cancel and Remove in the top bar; Regenerate card and Save at the bottom). Gulp reacts to saving.
 - **Direct save** (the other setting value): skip review and show a summary toast with a link to the new cards.
 - **Errors**: per-word failure stays in the input for retry. Distinct messages for bad key, no network, rate limit and malformed AI output.
 - **Duplicates**: flag "already in your deck" and let the user skip or replace.
-- **Offline**: input is allowed but Generate is disabled with an explanation.
+- **Offline**: input and Generate still work. Words are saved as pending and generated when the connection returns; say so in a short message.
+
+### 6.3.1 Quick-add entry points
+Three ways to add a single word without the Add Words screen, all ending in the same pending-card behavior:
+- **Home quick-add bar** (see 6.2).
+- **Clipboard suggestion**: inside the quick-add field. Android pre-fills the copied word in a lighter suggestion color; iOS shows a small Paste chip in the empty field (iOS cannot read the clipboard without a system dialog). Tapping Add or the chip behaves like quick add. No separate banner.
+- **Share sheet / text selection** from other apps: Gulp appears as a target in the OS share sheet (iOS) and in the text-selection menu (Android). After choosing it, a small confirmation shows "Added to Gulp. Cards are made when you open Gulp" with Gulp's happy pose, then returns to the reading app. Duplicate shows "Already in Gulp".
+Design the Gulp share-sheet icon (a square app-style tile) so it is recognizable among other apps.
 
 ### 6.4 Practice
 Flow: **Session → Card front → Card back → Rate → … → Summary**
@@ -93,9 +101,11 @@ Flow: **Session → Card front → Card back → Rate → … → Summary**
 - **Empty**: nothing due, with Gulp resting and an invitation to add words.
 
 ### 6.5 Cards (browse and edit)
-- Searchable list of all cards with due status.
-- Card detail: all content, edit meanings and examples, delete, regenerate with AI, speaker buttons.
-- Deletion needs confirmation and an undo.
+- Header with total count, search field with a Sort button beside it, and filter chips (All, Due, New, Problems with counts).
+- Sort opens a bottom sheet: Date added, Due date, Last rating (Hard first or Easy first), Word. Each row shows its current direction (for example "Newest first"), and tapping the selected row again reverses it. Problems (pending and failed) stay pinned at the top.
+- Rows: word, one-line meaning, status chip (Due now, in N days, New, Making card, Failed with Retry).
+- Tap a row to open the card editor. Swipe left to remove, with a 5-second Undo toast.
+- Empty state with Gulp and an Add Words button.
 - Keep this screen simple. It is a utility, not the star.
 
 ### 6.6 Settings
@@ -106,7 +116,7 @@ Group into sections:
 - **Reminders**: list of times with add/remove, permission state
 - **Feel**: sound, haptics
 - **AI**: provider, base URL (custom), model, API key (masked), Test connection, and a clear note that the user's words are sent to their chosen provider
-- **Add words**: review before saving (toggle)
+- **Add words**: review before saving (toggle, bulk only), offer to add copied words (toggle)
 - **Data**: export and import a JSON backup
 - **About**
 

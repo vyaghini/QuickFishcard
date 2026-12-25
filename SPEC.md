@@ -47,6 +47,8 @@ Platforms: iOS and Android from a single codebase.
 | Animations | `react-native-reanimated` + Lottie | Card flip, confetti, streak flame, level-up |
 | Sounds | `expo-audio` | Short effects (correct, flip, level-up) |
 | Notifications | `expo-notifications` | Local scheduled reminders |
+| Clipboard | `expo-clipboard` | Clipboard prompt (6.2.3) |
+| Share / text-selection intake | Expo config plugin (e.g. `expo-share-intent`, verify at planning time) | Receives shared text on iOS and Android (6.2.2). Needs a development build, not Expo Go. |
 | AI client | Single OpenAI-compatible client (`fetch`) | Base URL + key + model covers OpenAI, Gemini (compat endpoint), OpenRouter, Ollama, etc. |
 
 Exact libraries may change during planning. The constraint is to prefer maintained libraries over custom code.
@@ -79,11 +81,13 @@ Rules:
 
 **Card**
 - `id` (uuid), `word`, `languageLearn`, `languageNative`
+- `status`: `pending` | `ready` | `failed`, plus `errorMessage?`. Content fields are empty until `ready`. Pending and failed cards are never scheduled for practice.
 - `meanings[]`: `{ text, partOfSpeech? }`, written in the native language
 - `examples[]`: `{ text, translation }`, with `text` in the learning language and `translation` in the native language
 - `extraExamples[]`: fetched on demand, cached
 - `sideInfo`: etymology, usage notes, collocations, memory tips. Fetched on demand, cached. Nullable.
 - `fsrs`: `{ due, stability, difficulty, reps, lapses, state, lastReview }`
+- `lastRating?`: `hard` | `good` | `easy`, copied from the newest ReviewLog entry so the list can sort without joins. This is for sorting and display only and never affects XP or other scoring.
 - `createdAt`, `updatedAt`, `deletedAt`
 
 **ReviewLog**: `id`, `cardId`, `rating` (Hard/Good/Easy), `reviewedAt`, `fsrsSnapshot`. Used for stats and for rescheduling.
@@ -106,6 +110,7 @@ Rules:
 
 ### 6.1 Home
 - Greeting, streak flame, XP/level bar, daily-goal ring
+- **Quick-add bar**: a one-line field with an Add button, always visible (see 6.2.1)
 - Primary actions: **Practice** (shows due-card count) and **Add Words**
 - Secondary: Settings, and a card list/search **[Assumption: simple list for browsing and editing]**
 - Empty state for new users leads to the guided AI setup (6.9) and then Add Words
@@ -116,11 +121,42 @@ Rules:
 2. Tap **Generate**. The app sends one batched request, or a few chunks for large lists, to the AI provider.
 3. Progress UI while generating, with per-word status.
 4. Review is **optional by setting**: the user can choose to review before saving or save immediately. **[Open]** One of the two modes will be removed after pilot usage, so build it as a single boolean setting.
-   - Review mode: list of generated cards with deselect, edit and regenerate per word, then **Save**.
+   - Review mode: a plain list of the generated cards (no checkboxes, no per-row buttons), then one **Save** button. Swiping a card to the left reveals a red Remove action, and a full swipe removes it from the batch, with a 5-second Undo toast. Tapping a card opens the full-screen card editor (6.2.2a) for that card; saving or cancelling there returns to the list.
+
+   **6.2.2a Card editor**: edits one card's content and does not call the AI: word, part of speech, meanings (edit, remove, add) and examples (sentence and translation, edit, remove, add). Top bar has Cancel and **Remove card**. The bottom has **Regenerate card** and **Save** (replaces the content with a fresh AI result, with a confirmation if the user has edited it by hand). Remove card drops it from the batch, or deletes it with undo when opened from My cards. The same editor is used from the My cards list.
    - Direct mode: cards are saved immediately, with a summary toast.
 5. Failures are per word. Failed words stay in the input for retry.
 6. Duplicates (same word, same language pair) are detected and skipped or flagged.
-7. Requires network. Without it, show a clear message.
+7. Offline: words are saved as `pending` and generated automatically when the connection returns (see 6.2.1).
+
+### 6.2.1 Quick add (reading mode)
+For adding a word while reading a book or article, with no confirmation screen.
+- Always-visible single-line field and Add button on Home. Type a word, press Add (or the keyboard's return key).
+- Saving is instant and does not wait for the AI. The word is saved as a `pending` card, the field clears and keeps focus, and Gulp eats the word.
+- A background queue generates the card and sets it to `ready`. The queue runs one request at a time, in order, and retries on network recovery. It also works offline: words queue until a connection is available.
+- Quick add always skips the review step, whatever the "review before saving" setting says. That setting applies only to bulk Add Words.
+- Duplicate of an existing card: show a brief inline notice ("Already in your deck") and do not add it.
+- A small status line under the field shows the last added word and its state (queued, ready, failed). Tapping it opens the card.
+- Failed words (bad key, rate limit, malformed output) stay in My cards marked failed, with Retry and Edit. A persistent failure type such as a bad key also surfaces a banner on Home.
+- Only one word per submission. Pasting a multi-word list into the quick-add field offers to hand it over to Add Words.
+
+### 6.2.2 Add from other apps (share sheet and text selection)
+For adding a word from a book or article app without opening Gulp.
+- **iOS**: select a word, tap Share, choose Gulp (a Share Extension).
+- **Android**: select a word and choose Gulp in the text-selection menu (`PROCESS_TEXT`), or use Share, choose Gulp (`SEND`).
+- The extension only saves the text as a `pending` card in storage shared with the main app (iOS App Group, Android same-app storage), shows a brief "Added to Gulp" confirmation and returns the user to the reading app. It makes no AI call itself.
+- Card generation then runs when Gulp next runs (opened, or background time the OS gives it). Pending cards are shown in My cards, so the user can see what is waiting. Set this expectation in the confirmation ("cards are made when you open Gulp").
+- Input rules: trim whitespace and punctuation; accept 1 to 3 words as one card; a longer or multi-line selection opens Add Words prefilled instead of auto-adding. Apps that don't expose text selection to the share sheet (some e-reader apps) are a known limit.
+- Duplicate: confirmation says "Already in Gulp" and nothing is added.
+- Architecture: the database must be reachable from both the main app and the extension, so the SQLite file lives in the shared container, and queue processing is idempotent (UUIDs, status field).
+
+### 6.2.3 Clipboard suggestion
+Copied words are offered inside the quick-add field itself (no separate banner).
+- When Gulp comes to the foreground, if the clipboard holds a short text (1 to 3 words, no URL or digits), the quick-add field offers it.
+- **Android**: the field is pre-filled with the copied word, shown in a lighter "suggestion" color. Tapping Add adds it, typing replaces it. Android reads the clipboard without a prompt. The keyboard is not opened automatically.
+- **iOS**: reading the clipboard shows an "Allow Paste" system dialog, so Gulp does not read it on open. It only checks that the clipboard contains text (this does not trigger the dialog) and shows a small **Paste** chip inside the empty field. Tapping the chip fills the field; the system notice appears only then, and the user can allow it permanently. If a paste-button control that avoids the notice is available through the chosen libraries, prefer it. Verify on a real device early.
+- The last offered or dismissed value is remembered and not offered again. Clearing or typing over it dismisses the suggestion.
+- Turn-off: Settings, "Offer to add copied words" (default on). Adding behaves exactly like quick add.
 
 ### 6.3 AI card generation
 - Output is structured JSON, validated against a schema. Invalid output triggers one retry.
@@ -142,6 +178,17 @@ Rules:
 - **More examples** button: on-demand AI call, cached on the card
 - **Learn more** button: on-demand AI call that returns side info (etymology, usage notes, common mistakes, memory tricks), cached on the card
 - Rating buttons: **Hard / Good / Easy**. "Hard" means "I got it wrong or barely recalled it". Mapping to FSRS: Hard → FSRS Again (counts as a lapse and the card is relearned soon), Good → FSRS Good, Easy → FSRS Easy. FSRS's own Hard grade is not used in v1.
+
+### 6.4a My cards
+A list of every card, reached from Home ("My cards").
+- Header with the total card count and a search field (matches the word and the meanings).
+- Filter chips: All, Due, New, Problems (pending and failed). Each chip shows its count.
+- Each row shows the word, a one-line meaning and a status chip: **Due now**, **in N days**, **New** (never reviewed), **Making card** (pending) or **Failed** with Retry. Rows are sorted by the chosen sort (below), newest added first by default.
+- **Sort** button next to the search field opens a bottom sheet with: **Date added** (newest first or oldest first), **Due date** (soonest first or latest first), **Last rating** (Hard first or Easy first) and **Word** (A to Z or Z to A). Tapping the selected option again reverses its direction. The chosen sort is remembered between sessions.
+- Sort edge cases: cards that were never reviewed (New) go last under Due date and Last rating; pending and failed cards always stay at the top of the list regardless of sort, so problems stay visible.
+- Tap a row to open the card editor (6.2.2a). Swipe left to remove with a 5-second Undo toast. Retry on a failed row re-queues generation.
+- Empty state: Gulp with "Nothing here yet" and an Add Words button.
+- Out of scope for v1: tags, bulk select.
 
 ### 6.5 Practice
 - Session pulls due cards, plus new cards up to a daily cap **[Assumption: 20 new cards/day default, configurable]**
@@ -171,7 +218,8 @@ Rules:
 - Repetition algorithm (v1 shows FSRS only, structured so more can be added)
 - Daily goal, new cards per day
 - Reminder times
-- Review before saving (toggle)
+- Review before saving (toggle, bulk Add Words only)
+- Offer to add copied words (toggle, default on)
 - Sound and haptics
 - **AI provider**: base URL, model, API key (masked), and a **Test connection** button
 - Data: export/import as a single versioned JSON file (cards, review logs, progress, settings; never the API key)
@@ -198,7 +246,7 @@ Rules:
 - **Privacy**: no backend and no analytics in v1. Data leaves the device only as requests to the user's chosen AI provider.
 - **Security**: the API key is stored only in secure storage and never logged.
 - **Performance**: opening Practice takes under 300 ms from a local query. Animations run at 60 fps on mid-range devices.
-- **Offline**: everything except card generation and on-demand AI content works offline.
+- **Offline**: everything except card generation and on-demand AI content works offline. Words added offline are queued as `pending` and generated when the connection returns.
 - **Cost**: the user pays their own AI usage. Batch requests and cache all generated content to keep it low.
 - **Error handling**: bad key, network failure, rate limit and malformed AI output each get a specific, friendly message.
 - **Localization**: UI in English for v1 **[Assumption]**. Supported languages for v1 (any pair, native and learning): English, Spanish, French, German, Italian, Portuguese, Polish. All are left-to-right; RTL support is out of scope for v1.
