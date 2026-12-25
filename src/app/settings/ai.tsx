@@ -54,6 +54,9 @@ export default function AiSettings() {
   };
 
   const showKeyField = hasKey === false || replacing;
+  // The model can be chosen once the saved key has passed a connection test.
+  const modelUnlocked =
+    hasKey === true && !replacing && settings.aiVerified.includes(settings.aiProvider);
 
   return (
     <Screen>
@@ -76,14 +79,6 @@ export default function AiSettings() {
             />
           ))}
         </View>
-
-        <Group title="MODEL">
-          <Row
-            label={settings.aiModel ?? preset.defaultModel}
-            value={settings.aiModel === null ? 'Default' : undefined}
-            onPress={() => setModels(true)}
-          />
-        </Group>
 
         <AppText variant="label" tone="faint">
           API key
@@ -159,6 +154,20 @@ export default function AiSettings() {
           </View>
         ) : null}
 
+        <Group title="MODEL">
+          <Row
+            label={settings.aiModel ?? preset.defaultModel}
+            value={settings.aiModel === null ? 'Default' : undefined}
+            disabled={!modelUnlocked}
+            onPress={() => setModels(true)}
+          />
+        </Group>
+        {!modelUnlocked ? (
+          <AppText variant="caption" tone="muted">
+            Test your key first. Then you can choose a model.
+          </AppText>
+        ) : null}
+
         <View style={[styles.note, { backgroundColor: colors.noteSurface }]}>
           <AppText variant="caption" style={{ color: colors.noteText }}>
             Words you add are sent to {preset.name} to make cards. Gulp has no server, and your key
@@ -175,7 +184,7 @@ export default function AiSettings() {
         ) : null}
       </ScrollView>
 
-      <ModelSheet visible={models} onClose={() => setModels(false)} canList={hasKey === true} />
+      <ModelSheet visible={models} onClose={() => setModels(false)} canList={modelUnlocked} />
 
       <Sheet
         visible={confirmRemove}
@@ -201,6 +210,10 @@ export default function AiSettings() {
               variant="danger"
               onPress={async () => {
                 await remove();
+                await set(
+                  'aiVerified',
+                  settings.aiVerified.filter((p) => p !== settings.aiProvider),
+                );
                 setConfirmRemove(false);
               }}
             />

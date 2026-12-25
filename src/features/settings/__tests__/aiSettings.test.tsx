@@ -131,8 +131,15 @@ describe('API key', () => {
 });
 
 describe('model', () => {
+  const verified = { aiVerified: ['gemini' as const] };
+  const modelRow = () => screen.getByRole('button', { name: PRESETS.gemini.defaultModel });
+
   it('shows the provider default until another is chosen', async () => {
-    await renderWithServices(<AiSettings />, { keyStore: await withKey(), client: clientWith() });
+    await renderWithServices(<AiSettings />, {
+      keyStore: await withKey(),
+      client: clientWith(),
+      settings: verified,
+    });
     expect(screen.getByText(PRESETS.gemini.defaultModel)).toBeTruthy();
     expect(screen.getByText('Default')).toBeTruthy();
   });
@@ -141,8 +148,9 @@ describe('model', () => {
     const s = await renderWithServices(<AiSettings />, {
       keyStore: await withKey(),
       client: clientWith(),
+      settings: verified,
     });
-    await fireEvent.press(screen.getByRole('button', { name: PRESETS.gemini.defaultModel }));
+    await fireEvent.press(modelRow());
     expect(await screen.findByRole('radio', { name: 'model-alpha' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'other-gamma' })).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Search models'), 'beta');
@@ -155,8 +163,9 @@ describe('model', () => {
     const s = await renderWithServices(<AiSettings />, {
       keyStore: await withKey(),
       client: clientWith(),
+      settings: verified,
     });
-    await fireEvent.press(screen.getByRole('button', { name: PRESETS.gemini.defaultModel }));
+    await fireEvent.press(modelRow());
     await fireEvent.changeText(await screen.findByLabelText('Model name'), '  my-own-model ');
     await fireEvent.press(screen.getByRole('button', { name: 'USE THIS MODEL' }));
     await waitFor(() => expect(s.settings.get().aiModel).toBe('my-own-model'));
@@ -166,7 +175,7 @@ describe('model', () => {
     const s = await renderWithServices(<AiSettings />, {
       keyStore: await withKey(),
       client: clientWith(),
-      settings: { aiModel: 'model-alpha' },
+      settings: { ...verified, aiModel: 'model-alpha' },
     });
     await fireEvent.press(screen.getByRole('button', { name: 'model-alpha' }));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Provider default' }));
@@ -176,24 +185,134 @@ describe('model', () => {
   it('says so when the list cannot be loaded, and typing still works', async () => {
     await renderWithServices(<AiSettings />, {
       keyStore: await withKey(),
+      settings: verified,
       client: clientWith({
         models: async () => {
           throw new AiError('no_network');
         },
       }),
     });
-    await fireEvent.press(screen.getByRole('button', { name: PRESETS.gemini.defaultModel }));
+    await fireEvent.press(modelRow());
     expect(await screen.findByText(/No internet connection.*type a model name/s)).toBeTruthy();
     expect(screen.getByLabelText('Model name')).toBeTruthy();
   });
+});
 
-  it('needs a key before it can show the list', async () => {
+describe('the order and the model lock', () => {
+  const labels = () =>
+    screen
+      .getAllByText(/^(API KEY|MODEL|Provider)$/i)
+      .map((n) => String(n.props.children).toUpperCase());
+
+  it('puts the API key above the model', async () => {
+    await renderWithServices(<AiSettings />, { keyStore: await withKey(), client: clientWith() });
+    expect(labels()).toEqual(['PROVIDER', 'API KEY', 'MODEL']);
+  });
+
+  it('keeps the model locked, with a hint, until the key has passed a test', async () => {
+    await renderWithServices(<AiSettings />, { keyStore: await withKey(), client: clientWith() });
+    const row = screen.getByRole('button', { name: PRESETS.gemini.defaultModel });
+    expect(row.props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText('Test your key first. Then you can choose a model.')).toBeTruthy();
+    await fireEvent.press(row);
+    expect(screen.queryByLabelText('Model name')).toBeNull(); // the list did not open
+  });
+
+  it('keeps it locked when there is no key at all', async () => {
     await renderWithServices(<AiSettings />, {
       keyStore: new MemoryKeyStore(),
       client: clientWith(),
     });
-    await fireEvent.press(await screen.findByRole('button', { name: PRESETS.gemini.defaultModel }));
-    expect(await screen.findByText('Add your key to see the list.')).toBeTruthy();
+    const row = await screen.findByRole('button', { name: PRESETS.gemini.defaultModel });
+    expect(row.props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('unlocks once TEST CONNECTION succeeds, and stays unlocked next time', async () => {
+    const s = await renderWithServices(<AiSettings />, {
+      keyStore: await withKey(),
+      client: clientWith(),
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'TEST CONNECTION' }));
+    await screen.findByText('Connected');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: PRESETS.gemini.defaultModel }).props.accessibilityState
+          .disabled,
+      ).toBe(false),
+    );
+    expect(screen.queryByText('Test your key first. Then you can choose a model.')).toBeNull();
+    expect(s.settings.get().aiVerified).toEqual(['gemini']);
+  });
+
+  it('stays locked when the test fails', async () => {
+    const s = await renderWithServices(<AiSettings />, {
+      keyStore: await withKey(),
+      client: clientWith({
+        test: async () => {
+          throw new AiError('server', { status: 503 });
+        },
+      }),
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'TEST CONNECTION' }));
+    await screen.findByText(/had a problem/);
+    expect(s.settings.get().aiVerified).toEqual([]);
+    expect(
+      screen.getByRole('button', { name: PRESETS.gemini.defaultModel }).props.accessibilityState
+        .disabled,
+    ).toBe(true);
+  });
+
+  it('locks again when the saved key is rejected', async () => {
+    const s = await renderWithServices(<AiSettings />, {
+      keyStore: await withKey(),
+      settings: { aiVerified: ['gemini'] },
+      client: clientWith({
+        test: async () => {
+          throw new AiError('bad_key', { status: 401 });
+        },
+      }),
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'TEST CONNECTION' }));
+    await screen.findByText(/key was rejected/);
+    await waitFor(() => expect(s.settings.get().aiVerified).toEqual([]));
+  });
+
+  it('unlocks for a new key that passes, and not for one that is saved but fails to test', async () => {
+    const keyStore = new MemoryKeyStore();
+    const s = await renderWithServices(<AiSettings />, {
+      keyStore,
+      client: clientWith({
+        test: async () => {
+          throw new AiError('timeout');
+        },
+      }),
+    });
+    await typeKey('new-key');
+    await fireEvent.press(screen.getByRole('button', { name: 'SAVE AND TEST' }));
+    await screen.findByText(/took too long/);
+    expect(await keyStore.get('gemini')).toBe('new-key'); // saved, but untested
+    expect(s.settings.get().aiVerified).toEqual([]);
+  });
+
+  it('only unlocks the provider whose key was tested', async () => {
+    await renderWithServices(<AiSettings />, {
+      keyStore: await withKey('openai'),
+      client: clientWith(),
+      settings: { aiProvider: 'openai', aiVerified: ['gemini'] },
+    });
+    const row = screen.getByRole('button', { name: PRESETS.openai.defaultModel });
+    expect(row.props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('locks the model again when the key is removed', async () => {
+    const s = await renderWithServices(<AiSettings />, {
+      keyStore: await withKey(),
+      client: clientWith(),
+      settings: { aiVerified: ['gemini'] },
+    });
+    await fireEvent.press(screen.getByText('Remove key from this phone'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'REMOVE' }));
+    await waitFor(() => expect(s.settings.get().aiVerified).toEqual([]));
   });
 });
 

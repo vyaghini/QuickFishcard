@@ -25,6 +25,7 @@ export type Settings = {
   reviewBeforeSaving: boolean; // bulk Add Words only
   aiProvider: AiProvider;
   aiModel: string | null; // null means the provider's default model
+  aiVerified: AiProvider[]; // providers whose saved key has passed a connection test
   onboardingDone: boolean;
   cardSortKey: SortKey;
   cardSortDirection: SortDirection;
@@ -48,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reviewBeforeSaving: false,
   aiProvider: 'gemini',
   aiModel: null,
+  aiVerified: [],
   onboardingDone: false,
   cardSortKey: 'added',
   cardSortDirection: 'desc',

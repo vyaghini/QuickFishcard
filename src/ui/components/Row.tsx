@@ -11,14 +11,20 @@ type RowProps = {
   value?: string;
   right?: ReactNode;
   onPress?: () => void;
+  /** Greyed out and not pressable, for a choice that is not available yet. */
+  disabled?: boolean;
   last?: boolean; // set by Group; hides the divider
 };
 
-export function Row({ label, value, right, onPress, last }: RowProps) {
+export function Row({ label, value, right, onPress, disabled, last }: RowProps) {
   const { colors } = useTheme();
   const content = (
     <View
-      style={[styles.row, !last && { borderBottomWidth: 1, borderBottomColor: colors.surfaceTint }]}
+      style={[
+        styles.row,
+        !last && { borderBottomWidth: 1, borderBottomColor: colors.surfaceTint },
+        disabled && styles.disabled,
+      ]}
     >
       <AppText variant="bodyStrong" style={styles.label}>
         {label}
@@ -46,7 +52,13 @@ export function Row({ label, value, right, onPress, last }: RowProps) {
     </View>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+    >
       {content}
     </Pressable>
   ) : (
@@ -83,6 +95,7 @@ export function Group({ title, children }: GroupProps) {
 }
 
 const styles = StyleSheet.create({
+  disabled: { opacity: 0.45 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

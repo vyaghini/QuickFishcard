@@ -13,7 +13,7 @@ export type ConnectionStatus = 'idle' | 'testing' | 'ok' | 'error';
  */
 export function useConnectionTest() {
   const { keyStore, testAiConnection } = useServices();
-  const { settings } = useSettings();
+  const { settings, set } = useSettings();
   const [status, setStatus] = useState<ConnectionStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   // What the provider said (status and message, never the key), shown small to help find the cause.
@@ -28,14 +28,29 @@ export function useConnectionTest() {
       try {
         if (key !== undefined) await keyStore.set(settings.aiProvider, key);
         await testAiConnection();
+        // Remember that this provider's key works: the model can be chosen from now on.
+        if (!settings.aiVerified.includes(settings.aiProvider)) {
+          await set('aiVerified', [...settings.aiVerified, settings.aiProvider]);
+        }
         setStatus('ok');
         return true;
       } catch (e) {
         if (e instanceof AiError) {
           // A key typed just now that was rejected is not kept; an earlier working key comes back.
-          if (e.kind === 'bad_key' && key !== undefined) {
-            if (previous) await keyStore.set(settings.aiProvider, previous);
-            else await keyStore.remove(settings.aiProvider);
+          const unverify = () =>
+            set(
+              'aiVerified',
+              settings.aiVerified.filter((p) => p !== settings.aiProvider),
+            );
+          if (e.kind === 'bad_key') {
+            if (key !== undefined && previous) {
+              await keyStore.set(settings.aiProvider, previous); // the old key still works as before
+            } else {
+              if (key !== undefined) await keyStore.remove(settings.aiProvider);
+              await unverify();
+            }
+          } else if (key !== undefined) {
+            await unverify(); // a new key is saved but has not passed a test yet
           }
           setError(e.message);
           const said = [e.status ? `HTTP ${e.status}` : null, e.detail].filter(Boolean).join(': ');
@@ -47,7 +62,7 @@ export function useConnectionTest() {
         return false;
       }
     },
-    [keyStore, testAiConnection, settings.aiProvider],
+    [keyStore, testAiConnection, settings.aiProvider, settings.aiVerified, set],
   );
 
   return { status, error, detail, run };
