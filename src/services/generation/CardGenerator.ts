@@ -22,6 +22,14 @@ export type GenerateOutcome =
   | { status: 'cancelled' }
   | { status: 'missing' };
 
+export type RegenerateOutcome =
+  | { status: 'ready'; card: Card }
+  // The model says the word is not real. The card is left as it was.
+  | { status: 'rejected'; reason: string }
+  // Could not get new content. The card is left as it was.
+  | { status: 'error'; error: AiError }
+  | { status: 'missing' };
+
 export type GeneratorDeps = {
   cards: CardRepository;
   settings: SettingsRepository;
@@ -71,6 +79,44 @@ export class CardGenerator {
       meanings: reply.content.meanings,
       examples: reply.content.examples,
       // Anything fetched earlier belonged to the old content.
+      extraExamples: [],
+      sideInfo: null,
+    });
+    return updated ? { status: 'ready', card: updated } : { status: 'missing' };
+  }
+
+  /**
+   * The editor's Regenerate button: replaces the content of a card that is already made. Unlike
+   * generateCard it never marks the card failed. If anything goes wrong the old card stays as it
+   * was and the error is returned for the screen to show.
+   */
+  async regenerateCard(cardId: string, signal?: AbortSignal): Promise<RegenerateOutcome> {
+    const card = await this.deps.cards.get(cardId);
+    if (!card) return { status: 'missing' };
+    const settings = await this.deps.settings.getAll();
+
+    let reply;
+    try {
+      reply = await generateCardContent(this.createClient(settings), {
+        word: card.word,
+        learningLanguage: card.languageLearn,
+        nativeLanguage: card.languageNative,
+        meaningsPerWord: settings.meaningsPerWord,
+        examplesPerCard: settings.examplesPerCard,
+        signal,
+      });
+    } catch (error) {
+      if (error instanceof AiError) return { status: 'error', error };
+      throw error;
+    }
+    if (reply.kind === 'rejected') return { status: 'rejected', reason: reply.reason };
+
+    const updated = await this.deps.cards.update(cardId, {
+      status: 'ready',
+      errorMessage: null,
+      partOfSpeech: reply.content.partOfSpeech,
+      meanings: reply.content.meanings,
+      examples: reply.content.examples,
       extraExamples: [],
       sideInfo: null,
     });

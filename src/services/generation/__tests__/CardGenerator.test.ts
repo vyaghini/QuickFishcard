@@ -262,3 +262,55 @@ describe('sideInfo', () => {
     expect((await cards.get(id))?.sideInfo).toBeNull();
   });
 });
+
+describe('regenerateCard', () => {
+  it('replaces the content of a ready card and keeps its history', async () => {
+    const { generator, cards, id } = await setup([
+      cardReply,
+      { ...cardReply, meanings: [{ text: 'fresh' }] },
+    ]);
+    await generator.generateCard(id);
+    const fsrs = {
+      due: 9_000,
+      stability: 2,
+      difficulty: 4,
+      reps: 3,
+      lapses: 1,
+      state: 2,
+      learningSteps: 0,
+      lastReview: 8_000,
+    };
+    await cards.update(id, { fsrs, lastRating: 'good' });
+    const outcome = await generator.regenerateCard(id);
+    expect(outcome.status).toBe('ready');
+    const card = await cards.get(id);
+    expect(card?.meanings).toEqual([{ text: 'fresh' }]);
+    expect(card?.fsrs).toEqual(fsrs);
+    expect(card?.status).toBe('ready');
+  });
+
+  it.each(['bad_key', 'no_network', 'rate_limit', 'timeout'] as const)(
+    'leaves the card as it was when it fails with %s',
+    async (kind) => {
+      const { generator, cards, id } = await setup([cardReply, new AiError(kind)]);
+      await generator.generateCard(id);
+      const before = await cards.get(id);
+      const outcome = await generator.regenerateCard(id);
+      expect(outcome).toMatchObject({ status: 'error', error: { kind } });
+      expect(await cards.get(id)).toEqual(before);
+    },
+  );
+
+  it('leaves the card alone when the model says the word is not real', async () => {
+    const { generator, cards, id } = await setup([cardReply, { valid: false, reason: 'Typo.' }]);
+    await generator.generateCard(id);
+    const before = await cards.get(id);
+    expect(await generator.regenerateCard(id)).toEqual({ status: 'rejected', reason: 'Typo.' });
+    expect(await cards.get(id)).toEqual(before);
+  });
+
+  it('reports a missing card', async () => {
+    const { generator } = await setup([]);
+    expect(await generator.regenerateCard('nope')).toEqual({ status: 'missing' });
+  });
+});
