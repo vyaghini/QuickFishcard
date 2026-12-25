@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { goalCaption, homeSummary } from '@/features/home/homeSummary';
 import { QuickAddBar } from '@/features/home/QuickAddBar';
@@ -30,77 +30,91 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <View style={styles.top}>
-        <StreakPill days={summary?.streak ?? 0} />
-        <XpBar
-          level={summary?.level.level ?? 1}
-          xpIntoLevel={summary?.level.xpIntoLevel ?? 0}
-          xpForNextLevel={summary?.level.xpForNextLevel ?? 100}
-          progress={summary?.level.progress ?? 0}
-        />
-      </View>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.top}>
+          <StreakPill days={summary?.streak ?? 0} />
+          <XpBar
+            level={summary?.level.level ?? 1}
+            xpIntoLevel={summary?.level.xpIntoLevel ?? 0}
+            xpForNextLevel={summary?.level.xpForNextLevel ?? 100}
+            progress={summary?.level.progress ?? 0}
+          />
+        </View>
 
-      {hasKey === false ? (
-        <Card style={styles.setup}>
-          <AppText variant="bodyStrong">Add your AI key so Gulp can make cards.</AppText>
-          <Button label="ADD KEY" small onPress={() => router.push('/settings/ai')} />
-        </Card>
-      ) : null}
+        {hasKey === false ? (
+          <Card style={styles.setup}>
+            <AppText variant="bodyStrong">Add your AI key so Gulp can make cards.</AppText>
+            <Button label="ADD KEY" small onPress={() => router.push('/settings/ai')} />
+          </Card>
+        ) : null}
 
-      <View style={styles.center}>
-        <ChompingGulp pose={summary?.pose ?? 'idle'} size={150} chompKey={chomps + celebrations} />
-        <AppText variant="title">{summary?.headline ?? ' '}</AppText>
-        <AppText tone="muted" style={styles.subline}>
-          {summary?.subline ?? ' '}
-        </AppText>
-      </View>
+        <View style={styles.center}>
+          <ChompingGulp
+            pose={summary?.pose ?? 'idle'}
+            size={150}
+            chompKey={chomps + celebrations}
+          />
+          <AppText variant="title">{summary?.headline ?? ' '}</AppText>
+          <AppText tone="muted" style={styles.subline}>
+            {summary?.subline ?? ' '}
+          </AppText>
+        </View>
 
-      <QuickAddBar onAdded={() => setChomps((n) => n + 1)} />
+        <QuickAddBar onAdded={() => setChomps((n) => n + 1)} />
 
-      {summary ? (
-        <Card style={styles.goal}>
-          <View style={styles.goalRow}>
-            <GoalRing
-              done={summary.goal.done}
-              goal={summary.goal.goal}
-              fraction={summary.goal.fraction}
-            />
-            <View style={styles.goalText}>
-              <AppText variant="heading">Daily goal</AppText>
-              <AppText variant="small" tone="muted">
-                {goalCaption(summary.goal)}
-              </AppText>
+        {summary ? (
+          <Card style={styles.goal}>
+            <View style={styles.goalRow}>
+              <GoalRing
+                done={summary.goal.done}
+                goal={summary.goal.goal}
+                fraction={summary.goal.fraction}
+              />
+              <View style={styles.goalText}>
+                <AppText variant="heading">Daily goal</AppText>
+                <AppText variant="small" tone="muted">
+                  {goalCaption(summary.goal)}
+                </AppText>
+              </View>
             </View>
-          </View>
-        </Card>
-      ) : null}
+          </Card>
+        ) : null}
 
-      <View style={styles.buttons}>
-        <Button
-          label={
-            summary && summary.practiceCount > 0 ? `PRACTICE  ${summary.practiceCount}` : 'PRACTICE'
-          }
-          disabled={!summary || summary.practiceCount === 0}
-          onPress={() => router.push('/practice')}
-        />
-        <Button label="ADD WORDS" variant="outline" onPress={() => router.push('/add')} />
-      </View>
+        <View style={styles.buttons}>
+          <Button
+            label={
+              summary && summary.practiceCount > 0
+                ? `PRACTICE  ${summary.practiceCount}`
+                : 'PRACTICE'
+            }
+            disabled={!summary || summary.practiceCount === 0}
+            onPress={() => router.push('/practice')}
+          />
+          <Button label="ADD WORDS" variant="outline" onPress={() => router.push('/add')} />
+        </View>
 
-      <View style={styles.links}>
-        <TextButton label="My cards" onPress={() => router.push('/cards')} />
-        <TextButton label="Settings" onPress={() => router.push('/settings')} />
-      </View>
-      {__DEV__ ? (
-        <Button label="KIT PREVIEW" variant="outline" small onPress={() => router.push('/kit')} />
-      ) : null}
+        <View style={styles.links}>
+          <TextButton label="My cards" onPress={() => router.push('/cards')} />
+          <TextButton label="Settings" onPress={() => router.push('/settings')} />
+        </View>
+        {__DEV__ ? (
+          <Button label="KIT PREVIEW" variant="outline" small onPress={() => router.push('/kit')} />
+        ) : null}
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  scroll: { flexGrow: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   setup: { marginTop: 12, gap: 10 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  // minHeight keeps the fish and its text from overlapping what is below on short screens
+  center: { flex: 1, minHeight: 270, alignItems: 'center', justifyContent: 'center', gap: 4 },
   subline: { textAlign: 'center', paddingHorizontal: 12 },
   goal: { marginBottom: 14 },
   goalRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
