@@ -164,7 +164,7 @@ describe('Practice screen: rating', () => {
     expect((await s.repos.stats.getProgress()).todayReviewCount).toBe(3);
   });
 
-  it.each(['Hard', 'Good', 'Easy'])(
+  it.each(['Hard', 'Good', 'Easy'] as const)(
     'closes the session when the last card is rated %s, even though it will be due again soon',
     async (label) => {
       const s = await renderWithServices(<Practice />, { seed: (svc) => seed(svc, ['uno']) });
