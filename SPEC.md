@@ -8,7 +8,7 @@ Repo/working name: QuickFishcard. Product name: **Gulp** (trademark and app stor
 
 A spaced-repetition flashcard app for language learners, in the same space as Anki, Quizlet and Gizmo. The differentiator is **effortless card creation**. The user pastes a list of words and the AI builds the cards. Practice is fun and game-like, in the spirit of Duolingo.
 
-**Mascot: Gulp**, a hungry blob-shaped fish that eats words. Adding words is feeding it, and it grows and changes color as the user levels up. Eating sounds and animations are the main feedback language. Gulp appears on Home, in the Add Words flow (eating the pasted words), in celebrations and in notifications.
+**Mascot: Gulp**, a hungry blob-shaped fish that eats words. Adding words is feeding it, and in later versions it grows and changes color as the user levels up (MVP: one size and color). Eating sounds and animations are the main feedback language. Gulp appears on Home, in the Add Words flow (eating the pasted words), in celebrations and in notifications.
 
 Platforms: iOS and Android from a single codebase.
 
@@ -45,7 +45,7 @@ The MVP is exactly the screens designed in `design/mockups/` (live copy: https:/
 - **Settings**: main list (two halves), AI provider, Reminders
 - **Share-sheet add** confirmation (from another app)
 
-**Not in the MVP, planned for later versions** (no screens designed yet): practice session summary, level-up / streak / daily-goal celebrations, dedicated empty and error screens, and the two-model option (a stronger model for Learn more).
+**Not in the MVP, planned for later versions** (no screens designed yet): practice session summary, level-up / streak / daily-goal celebrations, dedicated empty and error screens, level-based growth of Gulp (size and color stages), and the two-model option (a stronger model for Learn more). Decided for the MVP: Gulp has one size, and each AI provider uses one model for everything.
 
 Minimal fallbacks so the MVP is still complete without those screens:
 - **End of a practice session**: return to Home, where the streak, XP bar and goal ring update with their normal animations.
@@ -134,7 +134,7 @@ Rules:
 - Primary actions: **Practice** (shows due-card count) and **Add Words**
 - Secondary: Settings, and a card list/search **[Assumption: simple list for browsing and editing]**
 - Empty state for new users leads to the guided AI setup (6.9) and then Add Words
-- Gulp's size and color reflect the user's level
+- Gulp is a single fixed size and color in the MVP. Level-based growth is a later version.
 
 ### 6.2 Add Words
 1. A single multiline input. Words are separated by newline or comma.
@@ -218,7 +218,7 @@ A list of every card, reached from Home ("My cards").
 - Works fully offline, except the on-demand AI buttons, which are disabled with a hint when offline
 
 ### 6.6 Gamification
-- **XP**: a flat amount per card reviewed, with a bonus for completing the daily goal. The rating (Hard/Good/Easy) never affects XP, streak, goal progress or levels; it only drives FSRS scheduling. Amounts (tunable constants in one config file): 10 XP per card reviewed, +50 XP bonus once per day when the daily goal is completed. Level curve: reaching level N+1 from level N requires 100 × N XP (level 1→2 needs 100, 2→3 needs 200, and so on). Gulp's growth stage changes every 5 levels **[Assumption]**.
+- **XP**: a flat amount per card reviewed, with a bonus for completing the daily goal. The rating (Hard/Good/Easy) never affects XP, streak, goal progress or levels; it only drives FSRS scheduling. Amounts (tunable constants in one config file): 10 XP per card reviewed, +50 XP bonus once per day when the daily goal is completed. Level curve: reaching level N+1 from level N requires 100 × N XP (level 1→2 needs 100, 2→3 needs 200, and so on). Levels have no visual effect on Gulp in the MVP (growth is a later version).
 - **Streak**: counts consecutive days with at least one review. Day boundary uses local time. A streak freeze is out of scope for v1.
 - **Daily goal ring**: reviews today / `dailyGoalCards`.
 - **Animations**: card flip, rating feedback, confetti on session or goal completion, streak flame, level-up.

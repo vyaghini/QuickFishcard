@@ -25,7 +25,7 @@ Gulp is a spaced-repetition vocabulary app for language learners (iOS + Android)
 
 **Gulp**: a round, soft, blob-shaped fish with a big mouth and big eyes.
 - **States to design**: idle (blinking, floating), hungry (mouth open, waiting), eating (gulps words in), happy, very happy (goal reached), sleepy (streak at risk or reminder), sad-but-kind (streak lost), thinking (waiting on the AI), error (confused).
-- **Growth**: Gulp gets bigger and changes color across levels. Design 5–6 growth stages for the first release, with a path for more.
+- **Growth** (later version, not MVP): Gulp gets bigger and changes color across levels, with 5–6 stages. The MVP uses a single size and color.
 - **Voice**: friendly, playful, never guilt-tripping.
 
 **Look and feel**
