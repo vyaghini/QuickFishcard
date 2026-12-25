@@ -36,8 +36,8 @@ function memoryDb() {
 const now = 1_700_000_000_000;
 const insertCard = (raw: DatabaseSync, id: string, word: string, extra = '') =>
   raw.exec(
-    `INSERT INTO cards (id, word, language_learn, language_native, created_at, updated_at${extra ? ', deleted_at' : ''})
-     VALUES ('${id}', '${word}', 'es', 'en', ${now}, ${now}${extra ? `, ${extra}` : ''})`,
+    `INSERT INTO cards (id, word, word_key, language_learn, language_native, created_at, updated_at${extra ? ', deleted_at' : ''})
+     VALUES ('${id}', '${word}', '${word.toLowerCase()}', 'es', 'en', ${now}, ${now}${extra ? `, ${extra}` : ''})`,
   );
 
 describe('runMigrations', () => {
@@ -63,21 +63,22 @@ describe('runMigrations', () => {
   it('applies only the migrations that are new', async () => {
     const { db, raw, version } = memoryDb();
     await runMigrations(db, migrations);
+    const latest = migrations.length;
     const next: Migration = {
-      version: 2,
+      version: latest + 1,
       name: 'add-note',
       sql: 'ALTER TABLE cards ADD COLUMN note TEXT;',
     };
     const result = await runMigrations(db, [...migrations, next]);
-    expect(result).toEqual({ from: 1, to: 2 });
-    expect(version()).toBe(2);
+    expect(result).toEqual({ from: latest, to: latest + 1 });
+    expect(version()).toBe(latest + 1);
     expect(() => raw.prepare('SELECT note FROM cards').all()).not.toThrow();
   });
 
   it('rolls everything back when a migration fails', async () => {
     const { db, version, tables } = memoryDb();
     const broken: Migration = {
-      version: 2,
+      version: migrations.length + 1,
       name: 'broken',
       sql: 'CREATE TABLE ok_table (id INTEGER); NOT VALID SQL;',
     };
@@ -92,9 +93,21 @@ describe('runMigrations', () => {
     await expect(runMigrations(db, migrations)).rejects.toThrow(/newer than this app/);
   });
 
+  it('upgrades a version 1 database and keeps its cards', async () => {
+    const { db, raw } = memoryDb();
+    await runMigrations(db, migrations.slice(0, 1));
+    raw.exec(`INSERT INTO cards (id, word, language_learn, language_native, created_at, updated_at)
+              VALUES ('a', 'Aprovechar', 'es', 'en', 1, 1)`);
+    await runMigrations(db, migrations);
+    expect(raw.prepare("SELECT word, word_key FROM cards WHERE id = 'a'").get()).toEqual({
+      word: 'Aprovechar',
+      word_key: 'aprovechar',
+    });
+  });
+
   it('rejects migrations that are not numbered 1, 2, 3', async () => {
     const { db } = memoryDb();
-    const gap: Migration = { version: 3, name: 'gap', sql: 'SELECT 1;' };
+    const gap: Migration = { version: migrations.length + 2, name: 'gap', sql: 'SELECT 1;' };
     await expect(runMigrations(db, [...migrations, gap])).rejects.toThrow(/no gaps/);
   });
 });

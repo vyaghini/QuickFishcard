@@ -3,15 +3,19 @@ import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { DATABASE_NAME, initializeDatabase } from '@/data/db';
 import { fontAssets } from '@/ui/fonts';
+import { Gulp } from '@/ui/Gulp';
+import { AppText } from '@/ui/components';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const [dbError, setDbError] = useState<Error | null>(null);
 
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync();
@@ -19,10 +23,33 @@ export default function RootLayout() {
 
   if (!fontsLoaded && !fontError) return null;
 
+  if (dbError) return <DatabaseError error={dbError} />;
+
   return (
-    <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase}>
+    <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} onError={setDbError}>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }} />
     </SQLiteProvider>
   );
 }
+
+// Shown instead of a blank screen if the database cannot be opened or upgraded.
+function DatabaseError({ error }: { error: Error }) {
+  return (
+    <View style={styles.error}>
+      <Gulp pose="error" size={140} />
+      <AppText variant="title">Gulp can&apos;t open its data</AppText>
+      <AppText tone="muted" style={styles.center}>
+        Please close the app and open it again. If this keeps happening, update the app.
+      </AppText>
+      <AppText variant="caption" tone="faint" style={styles.center}>
+        {error.message}
+      </AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  error: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 28 },
+  center: { textAlign: 'center' },
+});

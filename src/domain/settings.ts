@@ -1,0 +1,47 @@
+import type { LanguageCode } from './languages';
+
+export type AiProvider = 'gemini' | 'openai' | 'openrouter';
+export type SortKey = 'added' | 'due' | 'rating' | 'word';
+export type SortDirection = 'asc' | 'desc';
+
+export type Settings = {
+  nativeLanguage: LanguageCode;
+  learningLanguage: LanguageCode;
+  meaningsPerWord: number;
+  examplesPerCard: number;
+  showExampleTranslations: boolean;
+  dailyGoalCards: number;
+  newCardsPerDay: number;
+  srsAlgorithm: 'fsrs';
+  remindersEnabled: boolean;
+  reminderTimes: string[]; // "HH:MM", 24-hour, local time
+  soundEnabled: boolean;
+  hapticsEnabled: boolean;
+  reviewBeforeSaving: boolean; // bulk Add Words only
+  aiProvider: AiProvider;
+  aiModel: string | null; // null means the provider's default model
+  onboardingDone: boolean;
+  cardSortKey: SortKey;
+  cardSortDirection: SortDirection;
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  nativeLanguage: 'en',
+  learningLanguage: 'es',
+  meaningsPerWord: 2,
+  examplesPerCard: 3,
+  showExampleTranslations: true,
+  dailyGoalCards: 20,
+  newCardsPerDay: 20,
+  srsAlgorithm: 'fsrs',
+  remindersEnabled: false,
+  reminderTimes: [],
+  soundEnabled: true,
+  hapticsEnabled: true,
+  reviewBeforeSaving: false,
+  aiProvider: 'gemini',
+  aiModel: null,
+  onboardingDone: false,
+  cardSortKey: 'added',
+  cardSortDirection: 'desc',
+};
