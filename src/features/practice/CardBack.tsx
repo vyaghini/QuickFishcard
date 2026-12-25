@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { languageName } from '@/domain/languages';
 import type { Card as CardType } from '@/domain/types';
 import { useServices } from '@/features/app/AppServices';
 import { useSettings } from '@/features/settings/useSettings';
@@ -13,33 +15,40 @@ function Sentence({
   text,
   word,
   translation,
+  onSpeak,
 }: {
   text: string;
   word: string;
   translation?: string | null;
+  onSpeak: () => void;
 }) {
   const { colors } = useTheme();
   return (
     <View style={styles.sentence}>
-      <Text style={[typography.body, styles.sentenceText, { color: colors.text }]}>
-        {splitByWord(text, word).map((p, i) => (
-          <Text
-            key={i}
-            style={
-              p.match
-                ? { color: colors.primary, fontFamily: typography.bodyStrong.fontFamily }
-                : undefined
-            }
-          >
-            {p.text}
+      <View style={styles.sentenceRow}>
+        <SpeakerButton size={34} label={`Hear ${text}`} onPress={onSpeak} />
+        <View style={styles.sentenceBody}>
+          <Text style={[typography.body, styles.sentenceText, { color: colors.text }]}>
+            {splitByWord(text, word).map((p, i) => (
+              <Text
+                key={i}
+                style={
+                  p.match
+                    ? { color: colors.primary, fontFamily: typography.bodyStrong.fontFamily }
+                    : undefined
+                }
+              >
+                {p.text}
+              </Text>
+            ))}
           </Text>
-        ))}
-      </Text>
-      {translation ? (
-        <AppText variant="small" tone="muted">
-          {translation}
-        </AppText>
-      ) : null}
+          {translation ? (
+            <AppText variant="small" tone="muted">
+              {translation}
+            </AppText>
+          ) : null}
+        </View>
+      </View>
     </View>
   );
 }
@@ -50,6 +59,10 @@ export function CardBack({ card: initial }: { card: CardType }) {
   const { settings } = useSettings();
   const extras = useCardExtras(initial);
   const { card } = extras;
+  const [noVoice, setNoVoice] = useState(false);
+  const speak = async (text: string) => {
+    setNoVoice((await speaker.speak(text, card.languageLearn)) === 'no_voice');
+  };
   const showTranslations = settings.showExampleTranslations;
 
   return (
@@ -62,9 +75,16 @@ export function CardBack({ card: initial }: { card: CardType }) {
           <SpeakerButton
             size={38}
             label={`Hear ${card.word}`}
-            onPress={() => void speaker.speak(card.word, card.languageLearn)}
+            onPress={() => void speak(card.word)}
           />
         </View>
+
+        {noVoice ? (
+          <AppText variant="caption" tone="muted" style={styles.hint}>
+            No {languageName(card.languageLearn)} voice is installed on this phone. You can add one
+            in the phone&apos;s text-to-speech settings.
+          </AppText>
+        ) : null}
 
         <AppText variant="label" tone="faint" style={styles.label}>
           Meaning
@@ -86,6 +106,7 @@ export function CardBack({ card: initial }: { card: CardType }) {
                 text={e.text}
                 word={card.word}
                 translation={showTranslations ? e.translation : null}
+                onSpeak={() => void speak(e.text)}
               />
             ))}
           </>
@@ -102,6 +123,7 @@ export function CardBack({ card: initial }: { card: CardType }) {
                 text={e.text}
                 word={card.word}
                 translation={showTranslations ? e.translation : null}
+                onSpeak={() => void speak(e.text)}
               />
             ))}
           </>
@@ -166,7 +188,10 @@ const styles = StyleSheet.create({
   word: { flex: 1 },
   label: { marginTop: 14 },
   meaning: { marginTop: 2 },
-  sentence: { gap: 1, marginTop: 6 },
+  sentence: { marginTop: 8 },
+  sentenceRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  sentenceBody: { flex: 1, gap: 1 },
+  hint: { marginTop: 10 },
   sentenceText: { fontSize: 17, lineHeight: 24 },
   info: { marginTop: 6, gap: 1 },
   buttons: { flexDirection: 'row', gap: 10, marginTop: 18 },

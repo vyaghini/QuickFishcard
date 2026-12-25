@@ -1,5 +1,5 @@
 import { LANGUAGES } from '@/domain/languages';
-import { hasVoiceFor, SPEECH_LOCALE, voiceMatches } from '../voices';
+import { hasVoiceFor, pickVoice, SPEECH_LOCALE, voiceMatches } from '../voices';
 
 describe('voiceMatches', () => {
   it.each([
@@ -45,5 +45,53 @@ describe('SPEECH_LOCALE', () => {
     for (const { code } of LANGUAGES) {
       expect(voiceMatches(SPEECH_LOCALE[code], code)).toBe(true);
     }
+  });
+});
+
+describe('pickVoice', () => {
+  const v = (identifier: string, language: string, quality = 'Default') => ({
+    identifier,
+    name: identifier,
+    language,
+    quality,
+  });
+
+  it('finds nothing when the phone has no voice for the language', () => {
+    expect(pickVoice([v('en-us-x-a-local', 'en-US')], 'pl')).toBeNull();
+    expect(pickVoice([], 'pl')).toBeNull();
+  });
+
+  it('picks the Polish voice, not the English default', () => {
+    const picked = pickVoice([v('en-gb-x-a-local', 'en-GB'), v('pl-pl-x-b-local', 'pl-PL')], 'pl');
+    expect(picked?.identifier).toBe('pl-pl-x-b-local');
+  });
+
+  it('prefers a voice that works offline over a network one', () => {
+    const picked = pickVoice(
+      [v('pl-pl-x-a-network', 'pl-PL'), v('pl-pl-x-b-local', 'pl-PL')],
+      'pl',
+    );
+    expect(picked?.identifier).toBe('pl-pl-x-b-local');
+  });
+
+  it('still uses a network voice when it is the only one', () => {
+    expect(pickVoice([v('pl-pl-x-a-network', 'pl-PL')], 'pl')?.identifier).toBe(
+      'pl-pl-x-a-network',
+    );
+  });
+
+  it('prefers the exact region, then higher quality', () => {
+    expect(
+      pickVoice([v('pt-pt-x-a-local', 'pt-PT'), v('pt-br-x-b-local', 'pt-BR')], 'pt')?.identifier,
+    ).toBe('pt-br-x-b-local');
+    expect(
+      pickVoice([v('es-es-x-a-local', 'es-ES'), v('es-es-x-b-local', 'es-ES', 'Enhanced')], 'es')
+        ?.identifier,
+    ).toBe('es-es-x-b-local');
+  });
+
+  it('understands underscores and three-letter codes', () => {
+    expect(pickVoice([v('x', 'pl_PL')], 'pl')?.identifier).toBe('x');
+    expect(pickVoice([v('y', 'pol')], 'pl')?.identifier).toBe('y');
   });
 });
