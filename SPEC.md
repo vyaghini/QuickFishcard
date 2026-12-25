@@ -86,7 +86,7 @@ Rules:
 - `fsrs`: `{ due, stability, difficulty, reps, lapses, state, lastReview }`
 - `createdAt`, `updatedAt`, `deletedAt`
 
-**ReviewLog**: `id`, `cardId`, `rating` (Again/Hard/Good/Easy), `reviewedAt`, `fsrsSnapshot`. Used for stats and for rescheduling.
+**ReviewLog**: `id`, `cardId`, `rating` (Hard/Good/Easy), `reviewedAt`, `fsrsSnapshot`. Used for stats and for rescheduling.
 
 **Settings**
 - `nativeLanguage`, `learningLanguage`
@@ -141,17 +141,17 @@ Rules:
 - Meaning(s) in the native language, plus example translations
 - **More examples** button: on-demand AI call, cached on the card
 - **Learn more** button: on-demand AI call that returns side info (etymology, usage notes, common mistakes, memory tricks), cached on the card
-- Rating buttons: Again / Hard / Good / Easy
+- Rating buttons: **Hard / Good / Easy**. "Hard" means "I got it wrong or barely recalled it". Mapping to FSRS: Hard → FSRS Again (counts as a lapse and the card is relearned soon), Good → FSRS Good, Easy → FSRS Easy. FSRS's own Hard grade is not used in v1.
 
 ### 6.5 Practice
 - Session pulls due cards, plus new cards up to a daily cap **[Assumption: 20 new cards/day default, configurable]**
-- Flip, then self-grade, which maps to FSRS ratings
+- Flip, then self-grade with three buttons, mapped to FSRS ratings as described in 6.4
 - Each review is written to ReviewLog and the card is rescheduled immediately
 - Progress bar, session summary (cards reviewed, XP earned)
 - Works fully offline, except the on-demand AI buttons, which are disabled with a hint when offline
 
 ### 6.6 Gamification
-- **XP**: a flat amount per card reviewed, with a bonus for completing the daily goal. The rating (Again/Hard/Good/Easy) never affects XP, streak, goal progress or levels; it only drives FSRS scheduling. Amounts (tunable constants in one config file): 10 XP per card reviewed, +50 XP bonus once per day when the daily goal is completed. Level curve: reaching level N+1 from level N requires 100 × N XP (level 1→2 needs 100, 2→3 needs 200, and so on). Gulp's growth stage changes every 5 levels **[Assumption]**.
+- **XP**: a flat amount per card reviewed, with a bonus for completing the daily goal. The rating (Hard/Good/Easy) never affects XP, streak, goal progress or levels; it only drives FSRS scheduling. Amounts (tunable constants in one config file): 10 XP per card reviewed, +50 XP bonus once per day when the daily goal is completed. Level curve: reaching level N+1 from level N requires 100 × N XP (level 1→2 needs 100, 2→3 needs 200, and so on). Gulp's growth stage changes every 5 levels **[Assumption]**.
 - **Streak**: counts consecutive days with at least one review. Day boundary uses local time. A streak freeze is out of scope for v1.
 - **Daily goal ring**: reviews today / `dailyGoalCards`.
 - **Animations**: card flip, rating feedback, confetti on session or goal completion, streak flame, level-up.
