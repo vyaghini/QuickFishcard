@@ -1,9 +1,11 @@
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { DATABASE_NAME, initializeDatabase } from '@/data/db';
 import { fontAssets } from '@/ui/fonts';
 
 SplashScreen.preventAutoHideAsync();
@@ -18,9 +20,9 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <>
+    <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase}>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }} />
-    </>
+    </SQLiteProvider>
   );
 }

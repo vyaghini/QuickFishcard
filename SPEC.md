@@ -123,7 +123,7 @@ Rules:
 - `reviewBeforeSave` (see 6.2)
 - AI config: `provider` (`gemini` | `openai` | `openrouter`), `model`. Base URLs are fixed per provider in a preset file, not user-editable. The **API key lives in secure storage, not in the DB**.
 
-**Progress**: `xp`, `level`, `currentStreak`, `longestStreak`, `lastActiveDate`, `todayReviewCount`.
+**Progress**: `xp`, `currentStreak`, `longestStreak`, `lastActiveDate`, `todayReviewCount` (plus the day it counts and the day the goal bonus was last paid). Level is not stored; it is derived from `xp`, so the two can never disagree.
 
 ## 6. Features
 

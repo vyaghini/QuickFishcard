@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
@@ -124,6 +125,10 @@ function Preview({ dark, onToggleDark }: { dark: boolean; onToggleDark: (v: bool
           </Card>
         </Section>
 
+        <Section title="DATABASE">
+          <DbStatus />
+        </Section>
+
         <Section title="OVERLAYS">
           <Button label="OPEN SHEET" variant="outline" small onPress={() => setSheet(true)} />
           <Button label="SHOW TOAST" variant="outline" small onPress={() => setToast(true)} />
@@ -143,6 +148,20 @@ function Preview({ dark, onToggleDark }: { dark: boolean; onToggleDark: (v: bool
       />
     </Screen>
   );
+}
+
+function DbStatus() {
+  const db = useSQLiteContext();
+  const [text, setText] = useState('reading...');
+  useEffect(() => {
+    (async () => {
+      const v = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+      const c = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM cards');
+      const p = await db.getFirstAsync<{ xp: number }>('SELECT xp FROM progress');
+      setText(`schema v${v?.user_version}, ${c?.n} cards, xp ${p?.xp}`);
+    })().catch((e: unknown) => setText(`error: ${String(e)}`));
+  }, [db]);
+  return <AppText variant="small">{text}</AppText>;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
