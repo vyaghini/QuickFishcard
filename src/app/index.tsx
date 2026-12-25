@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useSettings } from '@/features/settings/useSettings';
-import { AppText, Button, Screen } from '@/ui/components';
+import { AppText, Button, Screen, TextButton } from '@/ui/components';
 
 export default function HomeScreen() {
   const { settings } = useSettings();
@@ -14,6 +14,7 @@ export default function HomeScreen() {
         <AppText variant="display">Gulp</AppText>
         <AppText tone="muted">Feed me words.</AppText>
       </View>
+      <TextButton label="Settings" onPress={() => router.push('/settings')} />
       {__DEV__ ? (
         <Button label="KIT PREVIEW" variant="outline" small onPress={() => router.push('/kit')} />
       ) : null}

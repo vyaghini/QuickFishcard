@@ -2,6 +2,7 @@ export { AppText } from './AppText';
 export { Button } from './Button';
 export { Card } from './Card';
 export { Chip } from './Chip';
+export { ChoiceSheet, type Choice } from './ChoiceSheet';
 export { Field } from './Field';
 export { Header } from './Header';
 export { OptionCard } from './OptionCard';

@@ -2,22 +2,12 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { OnboardingFrame } from '@/features/onboarding/OnboardingFrame';
-import { useSettings } from '@/features/settings/useSettings';
-import { LANGUAGES, type LanguageCode } from '@/domain/languages';
+import { useLanguageChoice } from '@/features/settings/useLanguageChoice';
+import { LANGUAGES } from '@/domain/languages';
 import { AppText, Button, Chip } from '@/ui/components';
 
 export default function Languages() {
-  const { settings, set } = useSettings();
-
-  // The two languages must differ. Choosing the other side's language swaps them.
-  const pickNative = (code: LanguageCode) => {
-    if (code === settings.learningLanguage) void set('learningLanguage', settings.nativeLanguage);
-    void set('nativeLanguage', code);
-  };
-  const pickLearning = (code: LanguageCode) => {
-    if (code === settings.nativeLanguage) void set('nativeLanguage', settings.learningLanguage);
-    void set('learningLanguage', code);
-  };
+  const { native, learning, pickNative, pickLearning } = useLanguageChoice();
 
   return (
     <OnboardingFrame
@@ -37,7 +27,7 @@ export default function Languages() {
           <Chip
             key={l.code}
             label={l.name}
-            selected={settings.nativeLanguage === l.code}
+            selected={native === l.code}
             onPress={() => pickNative(l.code)}
           />
         ))}
@@ -51,7 +41,7 @@ export default function Languages() {
           <Chip
             key={l.code}
             label={l.name}
-            selected={settings.learningLanguage === l.code}
+            selected={learning === l.code}
             onPress={() => pickLearning(l.code)}
           />
         ))}
