@@ -1,9 +1,13 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { useSettings } from '@/features/settings/useSettings';
 import { AppText, Button, Screen } from '@/ui/components';
 
 export default function HomeScreen() {
+  const { settings } = useSettings();
+  if (!settings.onboardingDone) return <Redirect href="/onboarding" />;
+
   return (
     <Screen>
       <View style={styles.center}>
