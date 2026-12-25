@@ -61,6 +61,15 @@ describe('CardBack: hearing the card', () => {
     expect(speak).toHaveBeenLastCalledWith('To okno jest czyste.', 'pl');
   });
 
+  it('also reads the word or an example when its text is tapped', async () => {
+    const { speaker, speak } = speakerThat();
+    await show(<CardBack card={card} />, speaker);
+    await fireEvent.press(screen.getAllByText('okno')[0]);
+    expect(speak).toHaveBeenLastCalledWith('okno', 'pl');
+    await fireEvent.press(screen.getByText(/To /));
+    expect(speak).toHaveBeenLastCalledWith('To okno jest czyste.', 'pl');
+  });
+
   it('says when no voice for the language is installed', async () => {
     const { speaker } = speakerThat('no_voice');
     await show(<CardBack card={card} />, speaker);

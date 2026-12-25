@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { languageName } from '@/domain/languages';
 import type { Card as CardType } from '@/domain/types';
@@ -33,9 +33,11 @@ export function CardFront({ card }: Props) {
       </View>
 
       <View style={styles.wordRow}>
-        <AppText variant="display" style={styles.word} accessibilityRole="header">
-          {card.word}
-        </AppText>
+        <Pressable accessible={false} onPress={() => void speak(card.word)} style={styles.wordTap}>
+          <AppText variant="display" style={styles.word} accessibilityRole="header">
+            {card.word}
+          </AppText>
+        </Pressable>
         <SpeakerButton label={`Hear ${card.word}`} onPress={() => void speak(card.word)} />
       </View>
 
@@ -49,20 +51,26 @@ export function CardFront({ card }: Props) {
               label={`Hear example ${i + 1}`}
               onPress={() => void speak(example.text)}
             />
-            <Text style={[typography.body, styles.exampleText, { color: colors.text }]}>
-              {splitByWord(example.text, card.word).map((piece, j) => (
-                <Text
-                  key={j}
-                  style={
-                    piece.match
-                      ? { color: colors.primary, fontFamily: typography.bodyStrong.fontFamily }
-                      : undefined
-                  }
-                >
-                  {piece.text}
-                </Text>
-              ))}
-            </Text>
+            <Pressable
+              accessible={false}
+              onPress={() => void speak(example.text)}
+              style={styles.exampleTap}
+            >
+              <Text style={[typography.body, styles.exampleText, { color: colors.text }]}>
+                {splitByWord(example.text, card.word).map((piece, j) => (
+                  <Text
+                    key={j}
+                    style={
+                      piece.match
+                        ? { color: colors.primary, fontFamily: typography.bodyStrong.fontFamily }
+                        : undefined
+                    }
+                  >
+                    {piece.text}
+                  </Text>
+                ))}
+              </Text>
+            </Pressable>
           </View>
         ))}
       </View>
@@ -76,7 +84,7 @@ export function CardFront({ card }: Props) {
 
       <View style={styles.spacer} />
       <AppText variant="caption" tone="faint" style={styles.tap}>
-        Tap the card to flip
+        Swipe the card to flip
       </AppText>
     </Card>
   );
@@ -92,7 +100,9 @@ const styles = StyleSheet.create({
     gap: 12,
     marginTop: 18,
   },
-  word: { flexShrink: 1, textAlign: 'center' },
+  wordTap: { flexShrink: 1 },
+  word: { textAlign: 'center' },
+  exampleTap: { flex: 1 },
   divider: { height: 2, marginTop: 22, marginBottom: 18 },
   examples: { gap: 14 },
   exampleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },

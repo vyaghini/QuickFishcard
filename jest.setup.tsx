@@ -1,5 +1,18 @@
 // Mocks shared by every test.
 
+// Gesture handler's own test setup (native module stand-ins). Tests render screens without the app's
+// GestureHandlerRootView, so its "must be inside a root view" check is switched off here.
+require('react-native-gesture-handler/jestSetup');
+jest.mock(
+  'react-native-gesture-handler/lib/module/v3/detectors/useEnsureGestureHandlerRootView',
+  () => ({
+    useEnsureGestureHandlerRootView: () => {},
+  }),
+);
+jest.mock('react-native-gesture-handler/src/v3/detectors/useEnsureGestureHandlerRootView', () => ({
+  useEnsureGestureHandlerRootView: () => {},
+}));
+
 // Swiping cannot be simulated in tests: render the row and nothing else. The remove action is
 // tested through the accessibility action that SwipeToRemove adds.
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {

@@ -30,20 +30,25 @@ function tone(fromHz: number, toHz: number, ms: number, volume = 0.4): Segment {
   return out;
 }
 
-// A soft burst of noise, for the card flip.
-function whoosh(ms: number, volume = 0.3): Segment {
+// A very soft, dark "swish" for the card flip: noise smoothed twice so only the low rumble is
+// left, faded in and out slowly, and scaled so its loudest point is `peak`.
+function swish(ms: number, peak = 0.14): Segment {
   const n = Math.round((ms / 1000) * RATE);
   const out = new Float32Array(n);
-  let low = 0;
+  let low1 = 0;
+  let low2 = 0;
   let seed = 12345;
+  let max = 0;
   for (let i = 0; i < n; i++) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     const noise = (seed / 0xffffffff) * 2 - 1;
-    low += 0.25 * (noise - low); // smooth it so it is a whoosh, not a hiss
+    low1 += 0.07 * (noise - low1);
+    low2 += 0.07 * (low1 - low2);
     const t = i / n;
-    out[i] = low * volume * Math.sin(Math.PI * t);
+    out[i] = low2 * Math.pow(Math.sin(Math.PI * t), 2); // slow fade in and out, no click
+    max = Math.max(max, Math.abs(out[i]));
   }
-  return out;
+  return out.map((v) => (v / max) * peak);
 }
 
 const join_ = (...parts: Segment[]): Segment => {
@@ -80,7 +85,7 @@ function wav(samples: Segment): Buffer {
 const sounds: Record<string, Segment> = {
   // Two quick "chomps" for adding a word.
   eat: join_(tone(520, 240, 110), silence(40), tone(460, 200, 130)),
-  flip: whoosh(170),
+  flip: swish(260),
   hard: tone(230, 170, 260, 0.35),
   good: join_(tone(440, 440, 90), tone(554, 554, 170)),
   easy: join_(tone(523, 523, 80), tone(659, 659, 80), tone(784, 784, 170)),

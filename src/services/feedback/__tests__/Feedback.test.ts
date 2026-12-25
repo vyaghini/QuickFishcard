@@ -1,7 +1,7 @@
 import { Feedback } from '../Feedback';
 import type { HapticKind, HapticsApi, SoundName, SoundPlayer } from '../types';
 
-function setup(switches = { soundEnabled: true, hapticsEnabled: true }) {
+function setup(switches = { soundEnabled: true, flipSoundEnabled: true, hapticsEnabled: true }) {
   const played: SoundName[] = [];
   const tapped: HapticKind[] = [];
   const sounds: SoundPlayer = { play: (n) => void played.push(n) };
@@ -27,7 +27,11 @@ describe('Feedback', () => {
   });
 
   it('stays quiet when sounds are off, but still gives haptics', () => {
-    const { feedback, played, tapped } = setup({ soundEnabled: false, hapticsEnabled: true });
+    const { feedback, played, tapped } = setup({
+      soundEnabled: false,
+      flipSoundEnabled: true,
+      hapticsEnabled: true,
+    });
     feedback.sound('eat');
     feedback.haptic('success');
     expect(played).toEqual([]);
@@ -35,7 +39,11 @@ describe('Feedback', () => {
   });
 
   it('does not vibrate when haptics are off, but still plays sounds', () => {
-    const { feedback, played, tapped } = setup({ soundEnabled: true, hapticsEnabled: false });
+    const { feedback, played, tapped } = setup({
+      soundEnabled: true,
+      flipSoundEnabled: true,
+      hapticsEnabled: false,
+    });
     feedback.sound('good');
     feedback.haptic('medium');
     expect(played).toEqual(['good']);
@@ -50,6 +58,34 @@ describe('Feedback', () => {
     state.soundEnabled = true;
     feedback.sound('flip');
     expect(played).toEqual(['flip', 'flip']);
+  });
+
+  it('has a separate switch for the card flip sound, which leaves every other sound alone', () => {
+    const { feedback, played, state } = setup();
+    state.flipSoundEnabled = false;
+    feedback.sound('flip');
+    feedback.sound('good');
+    expect(played).toEqual(['good']);
+    state.flipSoundEnabled = true;
+    feedback.sound('flip');
+    expect(played).toEqual(['good', 'flip']);
+  });
+
+  it('keeps the flip silent when all sounds are off, whatever the flip switch says', () => {
+    const { feedback, played } = setup({
+      soundEnabled: false,
+      flipSoundEnabled: true,
+      hapticsEnabled: true,
+    });
+    feedback.sound('flip');
+    expect(played).toEqual([]);
+  });
+
+  it('still gives the flip haptic when only the flip sound is off', () => {
+    const { feedback, tapped, state } = setup();
+    state.flipSoundEnabled = false;
+    feedback.haptic('light');
+    expect(tapped).toEqual(['light']);
   });
 
   it('never throws if the phone cannot play it', () => {

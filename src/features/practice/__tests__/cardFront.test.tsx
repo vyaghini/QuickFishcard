@@ -59,7 +59,21 @@ describe('CardFront', () => {
     expect(screen.getByRole('header', { name: 'aprovechar' })).toBeTruthy();
     expect(screen.getByText(/Hay que/)).toBeTruthy();
     expect(screen.getByText(/Estoy/)).toBeTruthy();
-    expect(screen.getByText('Tap the card to flip')).toBeTruthy();
+    expect(screen.getByText('Swipe the card to flip')).toBeTruthy();
+  });
+
+  it('reads the word aloud when the word itself is tapped', async () => {
+    const { speaker, speak } = speakerThat();
+    await withServices(<CardFront card={card} />, speaker);
+    await fireEvent.press(screen.getByRole('header', { name: 'aprovechar' }));
+    expect(speak).toHaveBeenCalledWith('aprovechar', 'es');
+  });
+
+  it('reads an example aloud when its sentence is tapped', async () => {
+    const { speaker, speak } = speakerThat();
+    await withServices(<CardFront card={card} />, speaker);
+    await fireEvent.press(screen.getByText(/Estoy/));
+    expect(speak).toHaveBeenCalledWith('Estoy aprovechando el día.', 'es');
   });
 
   it('does not show translations on the front', async () => {

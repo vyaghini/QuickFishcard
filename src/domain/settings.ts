@@ -16,6 +16,7 @@ export type Settings = {
   remindersEnabled: boolean;
   reminderTimes: string[]; // "HH:MM", 24-hour, local time
   soundEnabled: boolean;
+  flipSoundEnabled: boolean; // the sound of turning a card over, on top of soundEnabled
   hapticsEnabled: boolean;
   reviewBeforeSaving: boolean; // bulk Add Words only
   aiProvider: AiProvider;
@@ -37,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   remindersEnabled: false,
   reminderTimes: [],
   soundEnabled: true,
+  flipSoundEnabled: true,
   hapticsEnabled: true,
   reviewBeforeSaving: false,
   aiProvider: 'gemini',

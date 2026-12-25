@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { languageName } from '@/domain/languages';
 import type { Card as CardType } from '@/domain/types';
@@ -27,7 +27,7 @@ function Sentence({
     <View style={styles.sentence}>
       <View style={styles.sentenceRow}>
         <SpeakerButton size={34} label={`Hear ${text}`} onPress={onSpeak} />
-        <View style={styles.sentenceBody}>
+        <Pressable accessible={false} onPress={onSpeak} style={styles.sentenceBody}>
           <Text style={[typography.body, styles.sentenceText, { color: colors.text }]}>
             {splitByWord(text, word).map((p, i) => (
               <Text
@@ -47,7 +47,7 @@ function Sentence({
               {translation}
             </AppText>
           ) : null}
-        </View>
+        </Pressable>
       </View>
     </View>
   );
@@ -69,9 +69,9 @@ export function CardBack({ card: initial }: { card: CardType }) {
     <Card style={styles.card}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.wordRow}>
-          <AppText variant="title" style={styles.word}>
-            {card.word}
-          </AppText>
+          <Pressable accessible={false} onPress={() => void speak(card.word)} style={styles.word}>
+            <AppText variant="title">{card.word}</AppText>
+          </Pressable>
           <SpeakerButton
             size={38}
             label={`Hear ${card.word}`}

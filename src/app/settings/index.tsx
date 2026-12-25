@@ -137,6 +137,16 @@ export default function SettingsScreen() {
             }
           />
           <Row
+            label="Card flip sound"
+            right={
+              <Toggle
+                value={settings.flipSoundEnabled}
+                onValueChange={(v) => set('flipSoundEnabled', v)}
+                label="Card flip sound"
+              />
+            }
+          />
+          <Row
             label="Haptics"
             right={
               <Toggle

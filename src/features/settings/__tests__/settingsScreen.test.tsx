@@ -73,6 +73,7 @@ describe('Settings: changing values', () => {
   it.each([
     ['Show translations', 'showExampleTranslations', false],
     ['Sounds', 'soundEnabled', false],
+    ['Card flip sound', 'flipSoundEnabled', false],
     ['Haptics', 'hapticsEnabled', false],
     ['Review before saving', 'reviewBeforeSaving', true],
   ] as const)('toggles %s', async (label, key, expected) => {

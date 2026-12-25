@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Card as CardType, Rating } from '@/domain/types';
 import { useServices } from '@/features/app/AppServices';
@@ -8,10 +8,12 @@ import { Button, FlipCard } from '@/ui/components';
 import { CardBack } from './CardBack';
 import { CardFront } from './CardFront';
 import { RatingBar } from './RatingBar';
+import { SwipeToFlip } from './SwipeToFlip';
 
 type Props = { card: CardType; onRate: (rating: Rating) => void; busy?: boolean };
 
-// One card in a practice session: the front, which turns over to the answer, then the rating.
+// One card in a practice session: the front, which a swipe (or SHOW ANSWER) turns over to the
+// answer, then the rating.
 export function PracticeCard({ card, onRate, busy }: Props) {
   const { feedback, scheduler } = useServices();
   const [flipped, setFlipped] = useState(false);
@@ -34,18 +36,15 @@ export function PracticeCard({ card, onRate, busy }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={flipped ? 'Turn the card back over' : 'Turn the card over'}
-        onPress={flip}
-        style={styles.card}
-      >
-        <FlipCard
-          flipped={flipped}
-          front={<CardFront card={card} />}
-          back={<CardBack card={card} />}
-        />
-      </Pressable>
+      <View style={styles.card}>
+        <SwipeToFlip onFlip={flip}>
+          <FlipCard
+            flipped={flipped}
+            front={<CardFront card={card} />}
+            back={<CardBack card={card} />}
+          />
+        </SwipeToFlip>
+      </View>
       {flipped ? (
         <RatingBar intervals={intervals} onRate={onRate} disabled={busy} />
       ) : (
