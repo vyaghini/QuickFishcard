@@ -24,7 +24,11 @@ export function FlipCard({ front, back, flipped }: Props) {
 
   return (
     <View style={styles.wrap}>
+      {/* The face turned away must not catch touches: the two faces are stacked, and a hidden one
+          would otherwise answer taps meant for the face you can see. */}
       <Animated.View
+        testID="flip-front"
+        pointerEvents={flipped ? 'none' : 'auto'}
         accessibilityElementsHidden={flipped}
         importantForAccessibility={flipped ? 'no-hide-descendants' : 'auto'}
         style={[styles.face, { transform: [{ perspective: 1200 }, { rotateY: frontRotate }] }]}
@@ -32,6 +36,8 @@ export function FlipCard({ front, back, flipped }: Props) {
         {front}
       </Animated.View>
       <Animated.View
+        testID="flip-back"
+        pointerEvents={flipped ? 'auto' : 'none'}
         accessibilityElementsHidden={!flipped}
         importantForAccessibility={!flipped ? 'no-hide-descendants' : 'auto'}
         style={[styles.face, { transform: [{ perspective: 1200 }, { rotateY: backRotate }] }]}

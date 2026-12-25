@@ -118,4 +118,21 @@ describe('FlipCard', () => {
     expect(screen.getByText('the back')).toBeTruthy();
     expect(screen.queryByText('the front')).toBeNull();
   });
+
+  it('only lets the face you can see take touches, so the hidden one cannot answer a tap', async () => {
+    const view = await render(
+      <FlipCard flipped={false} front={<Text>the front</Text>} back={<Text>the back</Text>} />,
+    );
+    expect(screen.getByTestId('flip-front').props.pointerEvents).toBe('auto');
+    expect(
+      screen.getByTestId('flip-back', { includeHiddenElements: true }).props.pointerEvents,
+    ).toBe('none');
+    await view.rerender(
+      <FlipCard flipped front={<Text>the front</Text>} back={<Text>the back</Text>} />,
+    );
+    expect(screen.getByTestId('flip-back').props.pointerEvents).toBe('auto');
+    expect(
+      screen.getByTestId('flip-front', { includeHiddenElements: true }).props.pointerEvents,
+    ).toBe('none');
+  });
 });
