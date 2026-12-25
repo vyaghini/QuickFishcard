@@ -4,7 +4,7 @@ import { AiError, type AiClient, type AiRequest } from './types';
 
 type FetchFn = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal },
+  init: { method: string; headers: Record<string, string>; body?: string; signal: AbortSignal },
 ) => Promise<{
   ok: boolean;
   status: number;
@@ -49,10 +49,18 @@ export class OpenAiCompatibleClient implements AiClient {
     const response = await this.send(
       `${preset.baseUrl}/chat/completions`,
       apiKey,
-      body,
+      { method: 'POST', body: JSON.stringify(body) },
       request.signal,
     );
     return parseReply(response.text);
+  }
+
+  async listModels(): Promise<string[]> {
+    const { preset, keyStore } = this.options;
+    const apiKey = await keyStore.get(preset.id);
+    if (!apiKey) throw new AiError('no_key');
+    const response = await this.send(`${preset.baseUrl}/models`, apiKey, { method: 'GET' });
+    return parseModelList(response.text);
   }
 
   async testConnection(): Promise<void> {
@@ -63,7 +71,12 @@ export class OpenAiCompatibleClient implements AiClient {
     if (!reply.trim()) throw new AiError('bad_output');
   }
 
-  private async send(url: string, apiKey: string, body: unknown, outer?: AbortSignal) {
+  private async send(
+    url: string,
+    apiKey: string,
+    init: { method: 'GET' | 'POST'; body?: string },
+    outer?: AbortSignal,
+  ) {
     if (outer?.aborted) throw new AiError('cancelled');
     const controller = new AbortController();
     let timedOut = false;
@@ -78,9 +91,9 @@ export class OpenAiCompatibleClient implements AiClient {
       let res: Awaited<ReturnType<FetchFn>>;
       try {
         res = await this.fetchFn(url, {
-          method: 'POST',
+          method: init.method,
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-          body: JSON.stringify(body),
+          body: init.body,
           signal: controller.signal,
         });
       } catch {
@@ -168,4 +181,30 @@ function parseReply(bodyText: string): string {
     throw new AiError('bad_output', { detail: 'No message content in reply' });
   }
   return text;
+}
+
+// OpenAI and OpenRouter answer {"data": [{"id": ...}]}. Gemini's own list is {"models": [{"name": "models/..."}]}
+// and its compatible endpoint may use either, so read both and drop the "models/" prefix.
+export function parseModelList(bodyText: string): string[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(bodyText);
+  } catch {
+    throw new AiError('bad_output', { detail: 'Model list was not JSON' });
+  }
+  const root = parsed as { data?: unknown; models?: unknown } | null;
+  const items = Array.isArray(root?.data)
+    ? root.data
+    : Array.isArray(root?.models)
+      ? root.models
+      : null;
+  if (!items) throw new AiError('bad_output', { detail: 'No model list in reply' });
+  const ids = items
+    .map((item: unknown) => {
+      const o = item as { id?: unknown; name?: unknown } | null;
+      const raw = typeof o?.id === 'string' ? o.id : typeof o?.name === 'string' ? o.name : null;
+      return raw ? raw.replace(/^models\//, '') : null;
+    })
+    .filter((id): id is string => id !== null && id.length > 0);
+  return [...new Set(ids)].sort();
 }

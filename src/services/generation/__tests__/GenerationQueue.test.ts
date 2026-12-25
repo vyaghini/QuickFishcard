@@ -345,6 +345,7 @@ describe('with the real generator', () => {
         return JSON.stringify(reply);
       },
       testConnection: async () => {},
+      listModels: async () => [],
     };
     const generator = new CardGenerator({ cards, settings, createClient: () => client });
     const queue = new GenerationQueue({ cards, settings, generator, wait: async () => {} });

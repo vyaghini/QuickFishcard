@@ -44,6 +44,7 @@ function scripted(steps: (unknown | Error)[]) {
       return typeof step === 'string' ? step : JSON.stringify(step);
     },
     testConnection: async () => {},
+    listModels: async () => [],
   };
   return { client, requests, created };
 }

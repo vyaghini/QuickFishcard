@@ -15,6 +15,8 @@ export interface AiClient {
   complete(request: AiRequest): Promise<string>;
   /** Makes a tiny request to check that the key and model work. Throws AiError on failure. */
   testConnection(): Promise<void>;
+  /** The model ids this provider offers, for the model picker. Throws AiError on failure. */
+  listModels(): Promise<string[]>;
 }
 
 export type AiErrorKind =

@@ -130,6 +130,7 @@ function modelFor(p: ProviderId): string {
 function fakeClient(): AiClient {
   return {
     testConnection: async () => {},
+    listModels: async () => [],
     complete: async (req) => {
       const word = /: "([^"]*)"/.exec(req.user)?.[1] ?? 'word';
       if (req.user.includes('"sections"')) {

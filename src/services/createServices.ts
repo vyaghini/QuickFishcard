@@ -15,6 +15,8 @@ export type Services = {
   scheduler: Scheduler;
   /** Checks the saved key and chosen model with one tiny request. Throws AiError on failure. */
   testAiConnection: () => Promise<void>;
+  /** The model ids offered by the chosen provider. Throws AiError on failure. */
+  listAiModels: () => Promise<string[]>;
 };
 
 // Builds every service once, from the open database. Screens get them through useServices().
@@ -39,5 +41,6 @@ export function createServices(
     queue: new GenerationQueue({ cards: repos.cards, settings: repos.settings, generator }),
     scheduler: new FsrsScheduler(),
     testAiConnection: () => createClient(settings.get()).testConnection(),
+    listAiModels: () => createClient(settings.get()).listModels(),
   };
 }

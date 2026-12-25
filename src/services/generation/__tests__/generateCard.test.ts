@@ -31,6 +31,7 @@ function scripted(steps: (string | Error)[]) {
       return step;
     },
     testConnection: async () => {},
+    listModels: async () => [],
   };
   return { client, requests };
 }

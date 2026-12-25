@@ -19,6 +19,7 @@ beforeEach(() => push.mockClear());
 const clientThat = (test: () => Promise<void>): AiClient => ({
   complete: async () => 'OK',
   testConnection: test,
+  listModels: async () => [],
 });
 
 const type = async (text: string) => fireEvent.changeText(screen.getByLabelText('API key'), text);

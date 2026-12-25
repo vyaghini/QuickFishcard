@@ -259,3 +259,62 @@ describe('testConnection', () => {
     expect(await failure(client.testConnection())).toMatchObject({ kind: 'bad_key' });
   });
 });
+
+describe('listModels', () => {
+  it('reads an OpenAI-style list, sorted and without repeats', async () => {
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValue(
+        reply(200, { data: [{ id: 'b-model' }, { id: 'a-model' }, { id: 'b-model' }] }),
+      );
+    const { client } = await setup(fetchFn, 'openai');
+    expect(await client.listModels()).toEqual(['a-model', 'b-model']);
+    const [url, init] = fetchFn.mock.calls[0];
+    expect(url).toBe(`${PRESETS.openai.baseUrl}/models`);
+    expect(init.method).toBe('GET');
+    expect(init.body).toBeUndefined();
+    expect(init.headers.Authorization).toBe(`Bearer ${KEY}`);
+  });
+
+  it('reads a Gemini-style list and drops the "models/" prefix', async () => {
+    const { client } = await setup(
+      jest
+        .fn()
+        .mockResolvedValue(
+          reply(200, { models: [{ name: 'models/gem-1' }, { name: 'models/gem-2' }] }),
+        ),
+      'gemini',
+    );
+    expect(await client.listModels()).toEqual(['gem-1', 'gem-2']);
+  });
+
+  it('also accepts ids with the prefix in a data list', async () => {
+    const { client } = await setup(
+      jest.fn().mockResolvedValue(reply(200, { data: [{ id: 'models/gem-1' }] })),
+      'gemini',
+    );
+    expect(await client.listModels()).toEqual(['gem-1']);
+  });
+
+  it('reports an unreadable list as bad_output', async () => {
+    for (const body of ['not json', {}, { data: 'nope' }]) {
+      const { client } = await setup(jest.fn().mockResolvedValue(reply(200, body)));
+      expect(await failure(client.listModels())).toMatchObject({ kind: 'bad_output' });
+    }
+  });
+
+  it('uses the same error kinds as a normal request', async () => {
+    const { client } = await setup(jest.fn().mockResolvedValue(reply(401, {})));
+    expect(await failure(client.listModels())).toMatchObject({ kind: 'bad_key' });
+    const offline = await setup(jest.fn().mockRejectedValue(new TypeError('offline')));
+    expect(await failure(offline.client.listModels())).toMatchObject({ kind: 'no_network' });
+  });
+
+  it('needs a saved key', async () => {
+    const client = createAiClient(
+      { aiProvider: 'openai', aiModel: null },
+      { keyStore: new MemoryKeyStore(), fetchFn: jest.fn() },
+    );
+    expect(await failure(client.listModels())).toMatchObject({ kind: 'no_key' });
+  });
+});

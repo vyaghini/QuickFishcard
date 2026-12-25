@@ -22,6 +22,11 @@ export function useAiKey(provider: ProviderId) {
     };
   }, [keyStore, provider]);
 
+  const refresh = useCallback(async () => {
+    const key = await keyStore.get(provider);
+    setKnown({ provider, hasKey: key !== null });
+  }, [keyStore, provider]);
+
   const save = useCallback(
     async (key: string) => {
       await keyStore.set(provider, key);
@@ -36,5 +41,5 @@ export function useAiKey(provider: ProviderId) {
   }, [keyStore, provider]);
 
   const hasKey = known?.provider === provider ? known.hasKey : null; // null while checking
-  return { hasKey, save, remove };
+  return { hasKey, save, remove, refresh };
 }
