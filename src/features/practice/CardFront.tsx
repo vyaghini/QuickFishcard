@@ -106,7 +106,9 @@ const styles = StyleSheet.create({
   divider: { height: 2, marginTop: 22, marginBottom: 18 },
   examples: { gap: 14 },
   exampleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  exampleText: { flex: 1, fontSize: 19, lineHeight: 26, paddingTop: 3 },
+  // No flex here: inside the tap area it would give the text a height of zero lines' worth, and a
+  // sentence longer than one line would be cut off.
+  exampleText: { fontSize: 19, lineHeight: 26, paddingTop: 3 },
   hint: { marginTop: 14 },
   spacer: { flex: 1 },
   tap: { textAlign: 'center' },

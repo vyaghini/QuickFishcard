@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { EMPTY_FSRS, type Card } from '@/domain/types';
 import { ServicesContext } from '@/features/app/AppServices';
@@ -74,6 +74,29 @@ describe('CardFront', () => {
     await withServices(<CardFront card={card} />, speaker);
     await fireEvent.press(screen.getByText(/Estoy/));
     expect(speak).toHaveBeenCalledWith('Estoy aprovechando el día.', 'es');
+  });
+
+  it('lets a long example wrap onto more lines: its text must not be given a flex height', async () => {
+    const long = {
+      ...card,
+      examples: [
+        {
+          text: 'Hay que aprovechar el buen tiempo que hace hoy para salir a pasear por el parque con toda la familia.',
+          translation: 'x',
+        },
+      ],
+    };
+    await withServices(<CardFront card={long} />, speakerThat().speaker);
+    // getByText finds a piece of the sentence; walk up to the Text that holds the whole sentence.
+    let text = screen.getByText(/Hay que/) as { props: Record<string, unknown>; parent: unknown };
+    while (text && StyleSheet.flatten(text.props.style as never)?.fontSize !== 19) {
+      text = text.parent as typeof text;
+    }
+    expect(text).toBeTruthy();
+    const style = StyleSheet.flatten(text.props.style as never);
+    expect(style.flex).toBeUndefined();
+    expect(style.flexGrow).toBeUndefined();
+    expect(text.props.numberOfLines).toBeUndefined();
   });
 
   it('does not show translations on the front', async () => {
