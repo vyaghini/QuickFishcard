@@ -101,4 +101,6 @@ export interface StatsRepository {
   saveProgress(progress: Progress): Promise<void>;
   addReviewLog(log: NewReviewLog): Promise<ReviewLog>;
   listReviewLogs(cardId: string): Promise<ReviewLog[]>;
+  /** How many cards had their very first review within [from, to) (epoch ms). */
+  countFirstReviews(from: number, to: number): Promise<number>;
 }

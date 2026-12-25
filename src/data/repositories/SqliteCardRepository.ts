@@ -102,13 +102,14 @@ const PROBLEM = `status IN ('pending', 'failed')`;
 function orderBy(q: Pick<CardQuery, 'sortKey' | 'sortDirection'>): string {
   const dir = q.sortDirection === 'asc' ? 'ASC' : 'DESC';
   const key = {
-    added: `created_at ${dir}`,
+    added: `created_at ${dir}, rowid ${dir}`,
     due: `(due IS NULL) ASC, due ${dir}`, // cards never reviewed go last
     rating: `(last_rating IS NULL) ASC, CASE last_rating WHEN 'hard' THEN 0 WHEN 'good' THEN 1 ELSE 2 END ${dir}`,
     word: `word_key ${dir}`,
   }[q.sortKey];
   // Problems stay pinned to the top whatever the sort.
-  return `ORDER BY (${PROBLEM}) DESC, ${key}, created_at DESC, id`;
+  // rowid is the order cards were saved in, so cards saved in the same millisecond keep their order.
+  return `ORDER BY (${PROBLEM}) DESC, ${key}, created_at DESC, rowid DESC`;
 }
 
 // Words are searched through their case-folded key. Meanings use SQLite's lower(), which only
@@ -251,7 +252,7 @@ export class SqliteCardRepository implements CardRepository {
   async listDue(now: number, limit = 1000): Promise<Card[]> {
     const rows = await this.db.getAllAsync<CardRow>(
       `SELECT * FROM cards WHERE deleted_at IS NULL AND status = 'ready'
-         AND due IS NOT NULL AND due <= ? ORDER BY due ASC, id LIMIT ?`,
+         AND due IS NOT NULL AND due <= ? ORDER BY due ASC, rowid ASC LIMIT ?`,
       now,
       limit,
     );
@@ -261,7 +262,7 @@ export class SqliteCardRepository implements CardRepository {
   async listNew(limit: number): Promise<Card[]> {
     const rows = await this.db.getAllAsync<CardRow>(
       `SELECT * FROM cards WHERE deleted_at IS NULL AND status = 'ready'
-         AND reps = 0 AND last_review IS NULL ORDER BY created_at ASC, id LIMIT ?`,
+         AND reps = 0 AND last_review IS NULL ORDER BY created_at ASC, rowid ASC LIMIT ?`,
       limit,
     );
     return rows.map(rowToCard);
@@ -270,7 +271,7 @@ export class SqliteCardRepository implements CardRepository {
   async nextPending(): Promise<Card | null> {
     const row = await this.db.getFirstAsync<CardRow>(
       `SELECT * FROM cards WHERE deleted_at IS NULL AND status = 'pending'
-         ORDER BY created_at ASC, id LIMIT 1`,
+         ORDER BY created_at ASC, rowid ASC LIMIT 1`,
     );
     return row ? rowToCard(row) : null;
   }

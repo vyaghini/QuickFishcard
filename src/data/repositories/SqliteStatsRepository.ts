@@ -72,6 +72,18 @@ export class SqliteStatsRepository implements StatsRepository {
     return { id, ...log };
   }
 
+  async countFirstReviews(from: number, to: number): Promise<number> {
+    const r = await this.db.getFirstAsync<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM (
+         SELECT card_id, MIN(reviewed_at) AS first FROM review_logs
+           WHERE deleted_at IS NULL GROUP BY card_id
+       ) WHERE first >= ? AND first < ?`,
+      from,
+      to,
+    );
+    return r?.n ?? 0;
+  }
+
   async listReviewLogs(cardId: string): Promise<ReviewLog[]> {
     const rows = await this.db.getAllAsync<LogRow>(
       `SELECT id, card_id, rating, reviewed_at, fsrs_snapshot FROM review_logs

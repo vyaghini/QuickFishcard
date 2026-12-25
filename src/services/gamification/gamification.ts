@@ -16,6 +16,15 @@ export function localDayKey(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** Start (inclusive) and end (exclusive) of the local day containing a timestamp, in epoch ms. */
+export function localDayBounds(ms: number): { start: number; end: number } {
+  const d = new Date(ms);
+  return {
+    start: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(),
+    end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(),
+  };
+}
+
 /** The day before a YYYY-MM-DD key. Uses UTC maths so daylight saving cannot skip or repeat a day. */
 export function previousDayKey(day: string): string {
   const [y, m, d] = day.split('-').map(Number);

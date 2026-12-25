@@ -72,6 +72,30 @@ describe('homeSummary: the message', () => {
   });
 });
 
+describe('homeSummary: the daily limit of new cards', () => {
+  it('counts only as many new cards as are still allowed today', () => {
+    const s = homeSummary({
+      progress: base,
+      counts: counts({ all: 30, due: 2, new: 10 }),
+      dailyGoal: 20,
+      today: '2026-01-10',
+      newAllowance: 3,
+    });
+    expect(s.practiceCount).toBe(5);
+  });
+
+  it('says Gulp is full when only new cards are left and none are allowed today', () => {
+    const s = homeSummary({
+      progress: base,
+      counts: counts({ all: 30, new: 10 }),
+      dailyGoal: 20,
+      today: '2026-01-10',
+      newAllowance: 0,
+    });
+    expect(s).toMatchObject({ practiceCount: 0, headline: 'Gulp is full!' });
+  });
+});
+
 describe('homeSummary: numbers', () => {
   it('shows the streak only while it is alive', () => {
     expect(summary({ currentStreak: 6, lastActiveDate: '2026-01-10' }).streak).toBe(6);

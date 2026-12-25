@@ -377,3 +377,36 @@ describe('practice and queue queries', () => {
     expect((await repo.nextPending())?.word).toBe('second');
   });
 });
+
+describe('cards saved in the same millisecond', () => {
+  async function sameInstant() {
+    const { db } = await createTestDb();
+    let n = 0;
+    return new SqliteCardRepository(
+      db,
+      () => 5_000,
+      () => `random-${Math.random()}-${n++}`,
+    );
+  }
+  const add = async (repo: SqliteCardRepository, w: string) => {
+    const r = await repo.insertPending({ word: w, languageLearn: 'es', languageNative: 'en' });
+    if (!r.ok) throw new Error('setup');
+    await repo.update(r.card.id, { status: 'ready' });
+  };
+
+  it('keep the order they were saved in', async () => {
+    const repo = await sameInstant();
+    for (const w of ['a', 'b', 'c', 'd']) await add(repo, w);
+    expect(words(await repo.list(query({ sortDirection: 'asc' })))).toEqual(['a', 'b', 'c', 'd']);
+    expect(words(await repo.list(query({ sortDirection: 'desc' })))).toEqual(['d', 'c', 'b', 'a']);
+    expect(words(await repo.listNew(10))).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('are made by the queue in the order they were added', async () => {
+    const repo = await sameInstant();
+    for (const w of ['x', 'y', 'z']) {
+      await repo.insertPending({ word: w, languageLearn: 'es', languageNative: 'en' });
+    }
+    expect((await repo.nextPending())?.word).toBe('x');
+  });
+});

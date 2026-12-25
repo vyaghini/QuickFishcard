@@ -24,6 +24,7 @@ export default function HomeScreen() {
         counts: data.counts,
         dailyGoal: settings.dailyGoalCards,
         today: data.today,
+        newAllowance: data.newAllowance,
       })
     : null;
 

@@ -30,11 +30,13 @@ export function homeSummary(input: {
   counts: CardCounts;
   dailyGoal: number;
   today: string;
+  /** New cards that may still be started today. Defaults to no limit. */
+  newAllowance?: number;
 }): HomeSummary {
   const { progress, counts, dailyGoal, today } = input;
   const streak = effectiveStreak(progress, today);
   const atRisk = streakAtRisk(progress, today);
-  const practiceCount = counts.due + counts.new;
+  const practiceCount = counts.due + Math.min(counts.new, input.newAllowance ?? counts.new);
 
   let headline: string;
   let subline: string;
