@@ -1,7 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { AppText } from '@/ui/components';
+import { SettingsIcon } from '@/ui/icons';
 import { palette } from '@/ui/theme';
 import { useTheme } from '@/ui/useTheme';
 
@@ -34,6 +35,22 @@ export function StreakPill({ days }: { days: number }) {
         {String(days)}
       </AppText>
     </View>
+  );
+}
+
+// The gear in the top-right corner of Home: an icon only, so it gets a spoken label.
+export function SettingsButton({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Settings"
+      onPress={onPress}
+      hitSlop={6}
+      style={[styles.gear, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}
+    >
+      <SettingsIcon color={colors.textMuted} size={24} />
+    </Pressable>
   );
 }
 
@@ -126,6 +143,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     gap: 5,
+  },
+  gear: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderBottomWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   xpText: { flexDirection: 'row', justifyContent: 'space-between' },
   bold: { fontWeight: '800' },

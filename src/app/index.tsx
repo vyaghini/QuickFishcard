@@ -4,13 +4,13 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { goalCaption, homeSummary } from '@/features/home/homeSummary';
 import { QuickAddBar } from '@/features/home/QuickAddBar';
-import { GoalRing, StreakPill, XpBar } from '@/features/home/parts';
+import { GoalRing, SettingsButton, StreakPill, XpBar } from '@/features/home/parts';
 import { useHomeData } from '@/features/home/useHomeData';
 import { useAiKey } from '@/features/settings/useAiKey';
 import { useSettings } from '@/features/settings/useSettings';
 import { ChompingGulp } from '@/ui/ChompingGulp';
 import { AppText, Button, Card, Screen, TextButton } from '@/ui/components';
-import { CardsIcon, PlusIcon, SettingsIcon } from '@/ui/icons';
+import { CardsIcon, PlusIcon } from '@/ui/icons';
 import { useTheme } from '@/ui/useTheme';
 
 export default function HomeScreen() {
@@ -46,6 +46,7 @@ export default function HomeScreen() {
             xpForNextLevel={summary?.level.xpForNextLevel ?? 100}
             progress={summary?.level.progress ?? 0}
           />
+          <SettingsButton onPress={() => router.push('/settings')} />
         </View>
 
         {hasKey === false ? (
@@ -111,11 +112,6 @@ export default function HomeScreen() {
             icon={(color) => <CardsIcon color={color} />}
             onPress={() => router.push('/cards')}
           />
-          <TextButton
-            label="Settings"
-            icon={(color) => <SettingsIcon color={color} />}
-            onPress={() => router.push('/settings')}
-          />
         </View>
         {__DEV__ ? (
           <Button label="KIT PREVIEW" variant="outline" small onPress={() => router.push('/kit')} />
@@ -136,5 +132,5 @@ const styles = StyleSheet.create({
   goalRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   goalText: { flex: 1 },
   buttons: { gap: 10 },
-  links: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 6 },
+  links: { flexDirection: 'row', justifyContent: 'center', marginTop: 6 },
 });
