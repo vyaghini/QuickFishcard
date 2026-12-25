@@ -18,6 +18,8 @@ export type GenerateOutcome =
   | { status: 'failed'; card: Card }
   // Worth trying again later (no network, rate limit, timeout, server). The card is left unchanged.
   | { status: 'retry'; error: AiError; retryAfterMs: number | null }
+  // The caller aborted the request. The card is left unchanged.
+  | { status: 'cancelled' }
   | { status: 'missing' };
 
 export type GeneratorDeps = {
@@ -55,6 +57,7 @@ export class CardGenerator {
       });
     } catch (error) {
       if (!(error instanceof AiError)) throw error;
+      if (error.kind === 'cancelled') return { status: 'cancelled' };
       if (error.retryable) return { status: 'retry', error, retryAfterMs: error.retryAfterMs };
       return this.fail(cardId, error.message);
     }
