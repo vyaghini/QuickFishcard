@@ -9,10 +9,10 @@ import { CardBack } from './CardBack';
 import { CardFront } from './CardFront';
 import { RatingBar } from './RatingBar';
 
-type Props = { card: CardType; onRate: (rating: Rating) => void };
+type Props = { card: CardType; onRate: (rating: Rating) => void; busy?: boolean };
 
 // One card in a practice session: the front, which turns over to the answer, then the rating.
-export function PracticeCard({ card, onRate }: Props) {
+export function PracticeCard({ card, onRate, busy }: Props) {
   const { feedback, scheduler } = useServices();
   const [flipped, setFlipped] = useState(false);
   // When the card was turned over, so the "back in 3 days" labels are worked out from that moment.
@@ -47,7 +47,7 @@ export function PracticeCard({ card, onRate }: Props) {
         />
       </Pressable>
       {flipped ? (
-        <RatingBar intervals={intervals} onRate={onRate} />
+        <RatingBar intervals={intervals} onRate={onRate} disabled={busy} />
       ) : (
         <Button label="SHOW ANSWER" onPress={flip} />
       )}

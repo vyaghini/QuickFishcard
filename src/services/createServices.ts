@@ -1,4 +1,5 @@
 import { createRepositories, type Repositories, type SqlDb } from '@/data/repositories';
+import type { MigrationDb } from '@/data/migrate';
 import { SettingsStore } from '@/data/SettingsStore';
 import { createAiClient, SecureKeyStore, type AiClient, type KeyStore } from './ai';
 import type { Settings } from '@/domain/settings';
@@ -10,6 +11,7 @@ import type { NotificationsApi } from './notifications/types';
 import { ExpoHaptics, ExpoSoundPlayer } from './feedback/expoFeedback';
 import { Feedback } from './feedback/Feedback';
 import type { HapticsApi, SoundPlayer } from './feedback/types';
+import { ReviewService } from './review';
 import { FsrsScheduler, type Scheduler } from './scheduler';
 import { ExpoSpeaker } from './speech/expoSpeaker';
 import type { Speaker } from './speech/types';
@@ -21,6 +23,8 @@ export type Services = {
   generator: CardGenerator;
   queue: GenerationQueue;
   scheduler: Scheduler;
+  /** Records a rated card: schedule, log, XP and streak. */
+  review: ReviewService;
   reminders: ReminderService;
   /** Sounds and haptics, respecting the switches in Settings. */
   feedback: Feedback;
@@ -34,7 +38,7 @@ export type Services = {
 
 // Builds every service once, from the open database. Screens get them through useServices().
 export function createServices(
-  db: SqlDb,
+  db: SqlDb & Pick<MigrationDb, 'withTransactionAsync'>,
   deps: {
     keyStore?: KeyStore;
     createClient?: (settings: Settings) => AiClient;
@@ -45,6 +49,7 @@ export function createServices(
   } = {},
 ): Services {
   const repos = createRepositories(db);
+  const scheduler = new FsrsScheduler();
   const keyStore = deps.keyStore ?? new SecureKeyStore();
   const createClient = deps.createClient ?? ((s: Settings) => createAiClient(s, { keyStore }));
   const settings = new SettingsStore(repos.settings);
@@ -59,7 +64,14 @@ export function createServices(
     keyStore,
     generator,
     queue: new GenerationQueue({ cards: repos.cards, settings: repos.settings, generator }),
-    scheduler: new FsrsScheduler(),
+    scheduler,
+    review: new ReviewService({
+      cards: repos.cards,
+      stats: repos.stats,
+      settings: repos.settings,
+      scheduler,
+      runInTransaction: (task) => db.withTransactionAsync(task),
+    }),
     reminders: new ReminderService(deps.notifications ?? new ExpoNotifications()),
     speaker: deps.speaker ?? new ExpoSpeaker(),
     feedback: new Feedback(
