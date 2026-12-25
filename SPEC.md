@@ -38,14 +38,13 @@ Platforms: iOS and Android from a single codebase.
 
 The MVP is exactly the screens designed in `design/mockups/` (live copy: https://claude.ai/artifact/Nz2Qh4mbX5ooZ5Ze7ubTGh):
 - **Onboarding (6)**: welcome, languages, AI provider, get your key, connected, daily goal and reminders
-- **Home**: with the quick-add bar and the clipboard suggestion (Android pre-fill, iOS Paste chip)
+- **Home**: with the quick-add bar
 - **Add Words** and **Review generated cards** (swipe left to remove), **Edit card**
 - **Practice**: card front and card back
 - **My cards** and its **sort sheet**
 - **Settings**: main list (two halves), AI provider, Reminders
-- **Share-sheet add** confirmation (from another app)
 
-**Not in the MVP, planned for later versions** (no screens designed yet): practice session summary, level-up / streak / daily-goal celebrations, dedicated empty and error screens, level-based growth of Gulp (size and color stages), and the two-model option (a stronger model for Learn more). Decided for the MVP: Gulp has one size, and each AI provider uses one model for everything.
+**Not in the MVP, planned for later versions**: the clipboard suggestion (6.2.3, screens designed) and the share-sheet / text-selection add (6.2.2, screen designed); and, with no screens designed yet: practice session summary, level-up / streak / daily-goal celebrations, dedicated empty and error screens, level-based growth of Gulp (size and color stages), and the two-model option (a stronger model for Learn more). Decided for the MVP: Gulp has one size, and each AI provider uses one model for everything.
 
 Minimal fallbacks so the MVP is still complete without those screens:
 - **End of a practice session**: return to Home, where the streak, XP bar and goal ring update with their normal animations.
@@ -67,8 +66,8 @@ Minimal fallbacks so the MVP is still complete without those screens:
 | Animations | `react-native-reanimated` + Lottie | Card flip, confetti, streak flame, level-up |
 | Sounds | `expo-audio` | Short effects (correct, flip, level-up) |
 | Notifications | `expo-notifications` | Local scheduled reminders |
-| Clipboard | `expo-clipboard` | Clipboard prompt (6.2.3) |
-| Share / text-selection intake | Expo config plugin (e.g. `expo-share-intent`, verify at planning time) | Receives shared text on iOS and Android (6.2.2). Needs a development build, not Expo Go. |
+| Clipboard (later version) | `expo-clipboard` | Clipboard suggestion (6.2.3) |
+| Share / text-selection intake (later version) | Expo config plugin (e.g. `expo-share-intent`, verify at planning time) | Receives shared text on iOS and Android (6.2.2). Needs a development build, not Expo Go. |
 | AI client | Single OpenAI-compatible client (`fetch`) | Each of the three supported providers (OpenAI, Gemini via its compat endpoint, OpenRouter) has a fixed base URL in code, so the client needs only key + model. |
 
 Exact libraries may change during planning. The constraint is to prefer maintained libraries over custom code.
@@ -160,7 +159,7 @@ For adding a word while reading a book or article, with no confirmation screen.
 - Failed words (bad key, rate limit, malformed output) stay in My cards marked failed, with Retry and Edit. A persistent failure type such as a bad key also surfaces a banner on Home.
 - Only one word per submission. Pasting a multi-word list into the quick-add field offers to hand it over to Add Words.
 
-### 6.2.2 Add from other apps (share sheet and text selection)
+### 6.2.2 Add from other apps (share sheet and text selection) — later version, not in the MVP
 For adding a word from a book or article app without opening Gulp.
 - **iOS**: select a word, tap Share, choose Gulp (a Share Extension).
 - **Android**: select a word and choose Gulp in the text-selection menu (`PROCESS_TEXT`), or use Share, choose Gulp (`SEND`).
@@ -170,7 +169,7 @@ For adding a word from a book or article app without opening Gulp.
 - Duplicate: confirmation says "Already in Gulp" and nothing is added.
 - Architecture: the database must be reachable from both the main app and the extension, so the SQLite file lives in the shared container, and queue processing is idempotent (UUIDs, status field).
 
-### 6.2.3 Clipboard suggestion
+### 6.2.3 Clipboard suggestion — later version, not in the MVP
 Copied words are offered inside the quick-add field itself (no separate banner).
 - When Gulp comes to the foreground, if the clipboard holds a short text (1 to 3 words, no URL or digits), the quick-add field offers it.
 - **Android**: the field is pre-filled with the copied word, shown in a lighter "suggestion" color. Tapping Add adds it, typing replaces it. Android reads the clipboard without a prompt. The keyboard is not opened automatically.
@@ -239,7 +238,7 @@ A list of every card, reached from Home ("My cards").
 - Daily goal, new cards per day
 - Reminder times
 - Review before saving (toggle, bulk Add Words only)
-- Offer to add copied words (toggle, default on)
+- Offer to add copied words (toggle, default on) — later version, with the clipboard suggestion
 - Sound and haptics
 - **AI provider**: provider (Gemini, OpenAI or OpenRouter), model (the provider's default, or any model the user picks from the provider's list or types in), API key (masked), and a **Test connection** button
 - Data: export/import as a single versioned JSON file (cards, review logs, progress, settings; never the API key)

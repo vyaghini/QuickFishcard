@@ -84,7 +84,7 @@ Flow: **Input → Generating → (Review) → Done**
 - **Offline**: input and Generate still work. Words are saved as pending and generated when the connection returns; say so in a short message.
 
 ### 6.3.1 Quick-add entry points
-Three ways to add a single word without the Add Words screen, all ending in the same pending-card behavior:
+Three ways to add a single word without the Add Words screen, all ending in the same pending-card behavior. **MVP: the Home quick-add bar only.** The clipboard suggestion and the share sheet are later versions (screens are designed and kept for reference):
 - **Home quick-add bar** (see 6.2).
 - **Clipboard suggestion**: inside the quick-add field. Android pre-fills the copied word in a lighter suggestion color; iOS shows a small Paste chip in the empty field (iOS cannot read the clipboard without a system dialog). Tapping Add or the chip behaves like quick add. No separate banner.
 - **Share sheet / text selection** from other apps: Gulp appears as a target in the OS share sheet (iOS) and in the text-selection menu (Android). After choosing it, a small confirmation shows "Added to Gulp. Cards are made when you open Gulp" with Gulp's happy pose, then returns to the reading app. Duplicate shows "Already in Gulp".
@@ -118,7 +118,7 @@ Group into sections:
 - **Reminders**: list of times with add/remove, permission state
 - **Feel**: sound, haptics
 - **AI**: provider, model (default, or any model the user picks), API key (masked), Test connection, and a clear note that the user's words are sent to their chosen provider
-- **Add words**: review before saving (toggle, bulk only), offer to add copied words (toggle)
+- **Add words**: review before saving (toggle, bulk only) (the "offer to add copied words" toggle comes with the clipboard suggestion in a later version)
 - **Data**: export and import a JSON backup
 - **About**
 
