@@ -54,12 +54,12 @@ describe('Practice screen', () => {
     await renderWithServices(<Practice />, { seed: (s) => seed(s, ['uno', 'dos'], true) });
     await screen.findByText('uno');
     await fireEvent.press(screen.getByRole('button', { name: 'SHOW ANSWER' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'NEXT' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Good, back in/ }));
     expect(await screen.findByText('dos')).toBeTruthy();
     expect(screen.getByRole('progressbar').props.accessibilityValue.now).toBe(1);
     expect(back).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'SHOW ANSWER' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'NEXT' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Good, back in/ }));
     await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
   });
 

@@ -69,7 +69,7 @@ export default function Practice() {
         <PracticeCard
           key={practice.current.id}
           card={practice.current}
-          onNext={() => practice.next()}
+          onRate={() => practice.next()}
         />
       ) : null}
     </Screen>

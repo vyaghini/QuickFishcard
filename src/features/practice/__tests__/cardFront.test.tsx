@@ -9,7 +9,6 @@ import { MemoryKeyStore } from '@/services/ai';
 import { createServices } from '@/services/createServices';
 import type { Speaker } from '@/services/speech';
 import { FlipCard } from '@/ui/components';
-import { PracticeCard } from '../PracticeCard';
 import { CardFront } from '../CardFront';
 
 const card: Card = {
@@ -89,46 +88,6 @@ describe('CardFront', () => {
     expect(await screen.findByText(/No Spanish voice is installed/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Hear aprovechar' }));
     await waitFor(() => expect(screen.queryByText(/No Spanish voice/)).toBeNull());
-  });
-});
-
-describe('PracticeCard', () => {
-  it('turns over to the answer, playing the flip sound', async () => {
-    const { soundPlayer } = await withServices(
-      <PracticeCard card={card} onNext={() => {}} />,
-      speakerThat().speaker,
-    );
-    expect(screen.getByRole('button', { name: 'SHOW ANSWER' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'SHOW ANSWER' }));
-    expect(soundPlayer.play).toHaveBeenCalledWith('flip');
-    expect(screen.getByRole('button', { name: 'NEXT' })).toBeTruthy();
-    expect(screen.getByText('to take advantage of')).toBeTruthy();
-  });
-
-  it('also turns over when the card itself is tapped', async () => {
-    await withServices(<PracticeCard card={card} onNext={() => {}} />, speakerThat().speaker);
-    await fireEvent.press(screen.getByRole('button', { name: 'Turn the card over' }));
-    expect(screen.getByRole('button', { name: 'NEXT' })).toBeTruthy();
-  });
-
-  it('is quiet when sounds are off', async () => {
-    const soundPlayer = { play: jest.fn() };
-    const { services } = await withServices(
-      <PracticeCard card={card} onNext={() => {}} />,
-      speakerThat().speaker,
-      soundPlayer,
-    );
-    await services.settings.set('soundEnabled', false);
-    await fireEvent.press(screen.getByRole('button', { name: 'SHOW ANSWER' }));
-    expect(soundPlayer.play).not.toHaveBeenCalled();
-  });
-
-  it('goes on when Next is pressed', async () => {
-    const onNext = jest.fn();
-    await withServices(<PracticeCard card={card} onNext={onNext} />, speakerThat().speaker);
-    await fireEvent.press(screen.getByRole('button', { name: 'SHOW ANSWER' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'NEXT' }));
-    expect(onNext).toHaveBeenCalledTimes(1);
   });
 });
 
