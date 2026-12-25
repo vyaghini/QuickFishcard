@@ -17,6 +17,7 @@ import {
   Toast,
   Toggle,
 } from '@/ui/components';
+import { Gulp, type GulpPose } from '@/ui/Gulp';
 import { SchemeOverrideProvider } from '@/ui/useTheme';
 
 // Development-only preview of every kit component, in light and dark.
@@ -55,6 +56,19 @@ function Preview({ dark, onToggleDark }: { dark: boolean; onToggleDark: (v: bool
           <AppText variant="label" tone="faint">
             Label
           </AppText>
+        </Section>
+
+        <Section title="GULP">
+          <View style={styles.wrap}>
+            {(['idle', 'hungry', 'happy', 'thinking', 'error'] as GulpPose[]).map((pose) => (
+              <View key={pose} style={styles.pose}>
+                <Gulp pose={pose} size={96} />
+                <AppText variant="caption" tone="muted">
+                  {pose}
+                </AppText>
+              </View>
+            ))}
+          </View>
         </Section>
 
         <Section title="BUTTONS">
@@ -147,4 +161,5 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   gap: { height: 14 },
+  pose: { alignItems: 'center', gap: 2 },
 });
