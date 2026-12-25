@@ -12,6 +12,7 @@ export function Toggle({ value, onValueChange, label }: Props) {
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       onPress={() => onValueChange(!value)}
+      hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }} // 28pt track, 44pt touch area
       style={[styles.track, { backgroundColor: value ? colors.primary : colors.border }]}
     >
       <View style={[styles.knob, value ? styles.knobOn : styles.knobOff]} />
