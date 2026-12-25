@@ -145,3 +145,59 @@ describe('what happens next', () => {
     await s.queue.stop();
   });
 });
+
+describe('feedback when a word is added', () => {
+  const recorders = () => {
+    const played: string[] = [];
+    const tapped: string[] = [];
+    return {
+      played,
+      tapped,
+      soundPlayer: { play: (n: string) => void played.push(n) },
+      haptics: { tap: (k: string) => void tapped.push(k) },
+    };
+  };
+
+  it('plays the eating sound, vibrates and tells Home so Gulp can chomp', async () => {
+    const r = recorders();
+    const onAdded = jest.fn();
+    await renderWithServices(<QuickAddBar onAdded={onAdded} />, { client: goodClient, ...r });
+    await type('uno');
+    await add();
+    await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
+    expect(r.played).toEqual(['eat']);
+    expect(r.tapped).toEqual(['light']);
+  });
+
+  it('is silent when sounds and haptics are switched off in Settings', async () => {
+    const r = recorders();
+    const onAdded = jest.fn();
+    await renderWithServices(<QuickAddBar onAdded={onAdded} />, {
+      client: goodClient,
+      settings: { soundEnabled: false, hapticsEnabled: false },
+      ...r,
+    });
+    await type('uno');
+    await add();
+    await waitFor(() => expect(onAdded).toHaveBeenCalled());
+    expect(r.played).toEqual([]);
+    expect(r.tapped).toEqual([]);
+  });
+
+  it('does nothing for a duplicate, a list or an empty field', async () => {
+    const r = recorders();
+    const onAdded = jest.fn();
+    await renderWithServices(<QuickAddBar onAdded={onAdded} />, { client: goodClient, ...r });
+    await type('uno');
+    await add();
+    await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
+    await type('uno');
+    await add();
+    await screen.findByText('“uno” is already in your deck');
+    await type('uno, dos');
+    await add();
+    await screen.findByText(/looks like a list/);
+    expect(onAdded).toHaveBeenCalledTimes(1);
+    expect(r.played).toEqual(['eat']);
+  });
+});

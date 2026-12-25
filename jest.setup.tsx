@@ -9,3 +9,14 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
     default: ({ children }: { children: unknown }) => <View>{children as never}</View>,
   };
 });
+
+// Sound and vibration need the phone. Tests use fakes for them (see renderWithServices).
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: jest.fn(() => ({ play: jest.fn(), seekTo: jest.fn(async () => {}) })),
+}));
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(async () => {}),
+  notificationAsync: jest.fn(async () => {}),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+}));

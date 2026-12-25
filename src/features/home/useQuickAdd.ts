@@ -45,18 +45,23 @@ export function useQuickAdd() {
     };
   }, [repos, last, queueState]);
 
-  const submit = async () => {
+  /** Returns true when a new word was added. */
+  const submit = async (): Promise<boolean> => {
     const input = readQuickAddInput(text);
-    if (input.kind === 'empty') return;
+    if (input.kind === 'empty') return false;
     if (input.kind === 'list') {
       setNotice({ kind: 'list', text: input.text });
-      return;
+      return false;
     }
     setText(''); // clear at once so the next word can be typed straight away
     setNotice(null);
     const result = await queue.add(input.word);
-    if (result.ok) setLast({ id: result.card.id, word: result.card.word });
-    else setNotice({ kind: 'duplicate', word: result.existing.word });
+    if (result.ok) {
+      setLast({ id: result.card.id, word: result.card.word });
+      return true;
+    }
+    setNotice({ kind: 'duplicate', word: result.existing.word });
+    return false;
   };
 
   /** The pasted list, handed over to the Add Words screen. Clears the field. */

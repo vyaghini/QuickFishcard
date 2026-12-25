@@ -7,6 +7,9 @@ import { GenerationQueue } from './generation/GenerationQueue';
 import { ExpoNotifications } from './notifications/expoNotifications';
 import { ReminderService } from './notifications/ReminderService';
 import type { NotificationsApi } from './notifications/types';
+import { ExpoHaptics, ExpoSoundPlayer } from './feedback/expoFeedback';
+import { Feedback } from './feedback/Feedback';
+import type { HapticsApi, SoundPlayer } from './feedback/types';
 import { FsrsScheduler, type Scheduler } from './scheduler';
 
 export type Services = {
@@ -17,6 +20,8 @@ export type Services = {
   queue: GenerationQueue;
   scheduler: Scheduler;
   reminders: ReminderService;
+  /** Sounds and haptics, respecting the switches in Settings. */
+  feedback: Feedback;
   /** Checks the saved key and chosen model with one tiny request. Throws AiError on failure. */
   testAiConnection: () => Promise<void>;
   /** The model ids offered by the chosen provider. Throws AiError on failure. */
@@ -30,6 +35,8 @@ export function createServices(
     keyStore?: KeyStore;
     createClient?: (settings: Settings) => AiClient;
     notifications?: NotificationsApi;
+    soundPlayer?: SoundPlayer;
+    haptics?: HapticsApi;
   } = {},
 ): Services {
   const repos = createRepositories(db);
@@ -49,6 +56,11 @@ export function createServices(
     queue: new GenerationQueue({ cards: repos.cards, settings: repos.settings, generator }),
     scheduler: new FsrsScheduler(),
     reminders: new ReminderService(deps.notifications ?? new ExpoNotifications()),
+    feedback: new Feedback(
+      deps.soundPlayer ?? new ExpoSoundPlayer(),
+      deps.haptics ?? new ExpoHaptics(),
+      () => settings.get(),
+    ),
     testAiConnection: () => createClient(settings.get()).testConnection(),
     listAiModels: () => createClient(settings.get()).listModels(),
   };

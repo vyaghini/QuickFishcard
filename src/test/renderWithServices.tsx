@@ -9,6 +9,7 @@ import { createServices, type Services } from '@/services/createServices';
 import type { Settings } from '@/domain/settings';
 import type { AiClient } from '@/services/ai';
 import type { NotificationsApi } from '@/services/notifications';
+import type { HapticsApi, SoundPlayer } from '@/services/feedback';
 
 // Renders a screen with real services on an in-memory database and a fake key store.
 export async function renderWithServices(
@@ -18,6 +19,8 @@ export async function renderWithServices(
     keyStore?: MemoryKeyStore;
     client?: AiClient;
     notifications?: NotificationsApi;
+    soundPlayer?: SoundPlayer;
+    haptics?: HapticsApi;
     /** Runs after the services exist but before the screen renders, to put data in the database. */
     seed?: (services: Services) => Promise<void>;
   } = {},
@@ -27,6 +30,8 @@ export async function renderWithServices(
     keyStore: opts.keyStore ?? new MemoryKeyStore(),
     createClient: opts.client ? () => opts.client as AiClient : undefined,
     notifications: opts.notifications ?? fakeNotifications(),
+    soundPlayer: opts.soundPlayer ?? { play: () => {} },
+    haptics: opts.haptics ?? { tap: () => {} },
   });
   await services.settings.load();
   for (const [key, value] of Object.entries(opts.settings ?? {})) {

@@ -1,4 +1,5 @@
 import { Redirect, router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { goalCaption, homeSummary } from '@/features/home/homeSummary';
@@ -7,13 +8,14 @@ import { GoalRing, StreakPill, XpBar } from '@/features/home/parts';
 import { useHomeData } from '@/features/home/useHomeData';
 import { useAiKey } from '@/features/settings/useAiKey';
 import { useSettings } from '@/features/settings/useSettings';
-import { Gulp } from '@/ui/Gulp';
+import { ChompingGulp } from '@/ui/ChompingGulp';
 import { AppText, Button, Card, Screen, TextButton } from '@/ui/components';
 
 export default function HomeScreen() {
   const { settings } = useSettings();
   const data = useHomeData();
   const { hasKey } = useAiKey(settings.aiProvider);
+  const [chomps, setChomps] = useState(0);
   if (!settings.onboardingDone) return <Redirect href="/onboarding" />;
 
   const summary = data
@@ -45,14 +47,14 @@ export default function HomeScreen() {
       ) : null}
 
       <View style={styles.center}>
-        <Gulp pose={summary?.pose ?? 'idle'} size={150} />
+        <ChompingGulp pose={summary?.pose ?? 'idle'} size={150} chompKey={chomps} />
         <AppText variant="title">{summary?.headline ?? ' '}</AppText>
         <AppText tone="muted" style={styles.subline}>
           {summary?.subline ?? ' '}
         </AppText>
       </View>
 
-      <QuickAddBar />
+      <QuickAddBar onAdded={() => setChomps((n) => n + 1)} />
 
       {summary ? (
         <Card style={styles.goal}>

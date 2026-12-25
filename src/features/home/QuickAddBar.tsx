@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useRef, type ComponentRef } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
+import { useServices } from '@/features/app/AppServices';
 import { AppText, Button, Field, TextButton } from '@/ui/components';
 import { type QuickAddStatus, useQuickAdd } from './useQuickAdd';
 
@@ -35,7 +36,8 @@ function statusLine(
 }
 
 // One-line field on Home: type a word, press Add, and keep going while the cards are made.
-export function QuickAddBar() {
+export function QuickAddBar({ onAdded }: { onAdded?: () => void }) {
+  const { feedback } = useServices();
   const { text, setText, submit, takeList, status, pending, canAdd } = useQuickAdd();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const line = statusLine(status, pending);
@@ -43,7 +45,11 @@ export function QuickAddBar() {
   const add = async () => {
     const saving = submit();
     inputRef.current?.focus(); // stay ready for the next word
-    await saving;
+    if (await saving) {
+      feedback.sound('eat');
+      feedback.haptic('light');
+      onAdded?.();
+    }
   };
 
   return (
