@@ -8,20 +8,21 @@ type Props = {
   onChange: (value: number) => void;
   min?: number;
   max?: number;
+  step?: number;
   label?: string;
 };
 
-export function Stepper({ value, onChange, min = 0, max = 99, label }: Props) {
+export function Stepper({ value, onChange, min = 0, max = 99, step = 1, label }: Props) {
   const { colors } = useTheme();
-  const canDec = value > min;
-  const canInc = value < max;
+  const canDec = value - step >= min;
+  const canInc = value + step <= max;
   return (
     <View style={[styles.pill, { backgroundColor: colors.surfaceTint }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Decrease ${label ?? ''}`.trim()}
         disabled={!canDec}
-        onPress={() => onChange(value - 1)}
+        onPress={() => onChange(value - step)}
         hitSlop={8}
       >
         <AppText variant="bodyStrong" tone="primary" style={!canDec && styles.dim}>
@@ -35,7 +36,7 @@ export function Stepper({ value, onChange, min = 0, max = 99, label }: Props) {
         accessibilityRole="button"
         accessibilityLabel={`Increase ${label ?? ''}`.trim()}
         disabled={!canInc}
-        onPress={() => onChange(value + 1)}
+        onPress={() => onChange(value + step)}
         hitSlop={8}
       >
         <AppText variant="bodyStrong" tone="primary" style={!canInc && styles.dim}>

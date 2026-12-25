@@ -11,5 +11,6 @@ export { Screen } from './Screen';
 export { Sheet } from './Sheet';
 export { Stepper } from './Stepper';
 export { TextButton } from './TextButton';
+export { TimeSheet } from './TimeSheet';
 export { Toast } from './Toast';
 export { Toggle } from './Toggle';
