@@ -44,6 +44,7 @@ async function seed(repo: SqliteCardRepository, s: Seed) {
       reps: reviewed ? 1 : 0,
       lapses: 0,
       state: reviewed ? 2 : 0,
+      learningSteps: 0,
       lastReview: reviewed ? NOW - DAY : null,
     },
     lastRating: s.rating ?? null,
@@ -159,6 +160,7 @@ describe('update', () => {
         reps: 4,
         lapses: 1,
         state: 2,
+        learningSteps: 1,
         lastReview: NOW - DAY,
       },
       lastRating: 'hard',
@@ -170,6 +172,7 @@ describe('update', () => {
       reps: 4,
       lapses: 1,
       state: 2,
+      learningSteps: 1,
       lastReview: NOW - DAY,
     });
     expect(card?.lastRating).toBe('hard');

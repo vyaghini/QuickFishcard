@@ -17,6 +17,7 @@ export type FsrsState = {
   reps: number;
   lapses: number;
   state: number; // ts-fsrs State: 0 New, 1 Learning, 2 Review, 3 Relearning
+  learningSteps: number; // position in the short (re)learning steps
   lastReview: number | null;
 };
 
@@ -63,5 +64,6 @@ export const EMPTY_FSRS: FsrsState = {
   reps: 0,
   lapses: 0,
   state: 0,
+  learningSteps: 0,
   lastReview: null,
 };

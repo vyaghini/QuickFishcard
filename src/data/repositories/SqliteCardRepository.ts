@@ -30,6 +30,7 @@ type CardRow = {
   reps: number;
   lapses: number;
   fsrs_state: number;
+  learning_steps: number;
   last_review: number | null;
   last_rating: Rating | null;
   created_at: number;
@@ -56,6 +57,7 @@ function rowToCard(r: CardRow): Card {
       reps: r.reps,
       lapses: r.lapses,
       state: r.fsrs_state,
+      learningSteps: r.learning_steps,
       lastReview: r.last_review,
     },
     lastRating: r.last_rating,
@@ -84,6 +86,7 @@ const PATCH_COLUMNS: Record<keyof CardPatch, (v: never) => [string, SqlValue][]>
     ['reps', v.reps],
     ['lapses', v.lapses],
     ['fsrs_state', v.state],
+    ['learning_steps', v.learningSteps],
     ['last_review', v.lastReview],
   ],
   lastRating: (v: string | null) => [['last_rating', v]],

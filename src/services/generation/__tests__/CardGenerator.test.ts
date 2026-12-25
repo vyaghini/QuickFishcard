@@ -163,6 +163,7 @@ describe('generateCard', () => {
       reps: 3,
       lapses: 1,
       state: 2,
+      learningSteps: 0,
       lastReview: 4_000,
     };
     await cards.update(id, { fsrs, lastRating: 'good' });

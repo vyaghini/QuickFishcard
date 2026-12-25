@@ -97,6 +97,7 @@ describe('SqliteStatsRepository', () => {
       reps: 1,
       lapses: 0,
       state: 1,
+      learningSteps: 0,
       lastReview: 4,
     };
     await stats.addReviewLog({
