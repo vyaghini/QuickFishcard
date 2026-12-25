@@ -22,8 +22,8 @@ Sizes are relative effort: **S** (under a day), **M** (a day or two), **L** (sev
 ## 2. Architecture and layout
 
 ```
-app/                    Expo Router routes (thin: one file per screen)
 src/
+  app/                  Expo Router routes (thin: one file per screen; the SDK 58 template keeps routes under src/app)
   domain/               types: Card, ReviewLog, Settings, Progress, enums
   data/
     db.ts               open DB, run migrations
