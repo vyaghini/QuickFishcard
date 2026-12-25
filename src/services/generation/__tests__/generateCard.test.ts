@@ -56,17 +56,19 @@ describe('prompt', () => {
     expect(PROMPT_VERSION).toBeGreaterThanOrEqual(1);
   });
 
-  it('asks for the infinitive of a conjugated verb, with one example using the form entered', () => {
+  it('asks for the dictionary form of an inflected word, with one example using the form entered', () => {
     const { user } = buildCardPrompt(input);
-    expect(user).toMatch(/"word": only when the input is a conjugated form of a verb/);
-    expect(user).toMatch(/infinitive \(dictionary form\) in Spanish/);
+    expect(user).toMatch(/"word": only when the input is an inflected form/);
+    expect(user).toMatch(/For a verb that is the infinitive/);
+    expect(user).toMatch(/adjective the masculine singular nominative/);
+    expect(user).toMatch(/noun, pronoun or numeral the nominative singular/);
     expect(user).toMatch(/exactly one of the examples must use the form that was entered/);
-    expect(user).toContain('"word": "<the infinitive');
+    expect(user).toContain('"word": "<the dictionary form');
   });
 
   it('leaves that out when remaking a card whose word is already as wanted', () => {
     const { user } = buildCardPrompt({ ...input, normalizeVerb: false });
-    expect(user).not.toMatch(/infinitive/);
+    expect(user).not.toMatch(/dictionary form/);
     expect(user).not.toContain('"word":');
   });
 

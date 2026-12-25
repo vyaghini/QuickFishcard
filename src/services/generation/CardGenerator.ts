@@ -72,12 +72,13 @@ export class CardGenerator {
 
     if (reply.kind === 'rejected') return this.fail(cardId, reply.reason);
 
-    // A conjugated verb becomes a card for its infinitive.
+    // An inflected word becomes a card for its dictionary form (verb: infinitive, adjective:
+    // masculine singular, noun: nominative singular).
     const word = await this.headwordFor(card, reply.content.headword);
     if (word === 'taken') {
       return this.fail(
         cardId,
-        `“${reply.content.headword}” (the infinitive of “${card.word}”) is already in your deck.`,
+        `“${reply.content.headword}” (the dictionary form of “${card.word}”) is already in your deck.`,
       );
     }
 

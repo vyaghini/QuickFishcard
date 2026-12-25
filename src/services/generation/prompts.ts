@@ -1,7 +1,7 @@
 import { languageName, type LanguageCode } from '@/domain/languages';
 
 // Bump when the wording changes in a way that could change results.
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = 3;
 
 export const MAX_WORD_LENGTH = 80;
 
@@ -12,8 +12,9 @@ export type CardPromptInput = {
   meaningsPerWord: number;
   examplesPerCard: number;
   /**
-   * Ask for a conjugated verb to be turned into its infinitive (the default). Off when remaking a
-   * card whose word is already as the learner wants it.
+   * Ask for an inflected word to be turned into its dictionary form (the default): a verb into
+   * its infinitive, an adjective into the masculine singular, a noun into the nominative
+   * singular. Off when remaking a card whose word is already as the learner wants it.
    */
   normalizeVerb?: boolean;
 };
@@ -32,10 +33,10 @@ export function buildCardPrompt(input: CardPromptInput): Prompt {
   const normalize = input.normalizeVerb ?? true;
 
   const verbRule = normalize
-    ? `- "word": only when the input is a conjugated form of a verb and not the infinitive: the infinitive (dictionary form) in ${learning}. The card is then made for the infinitive: the meanings are those of the infinitive, and exactly one of the examples must use the form that was entered, copied exactly as given (the other examples may use the infinitive or other forms). Leave "word" out when the input is already the infinitive, or is not a verb.\n`
+    ? `- "word": only when the input is an inflected form and not the dictionary form, in ${learning}: give the dictionary form. For a verb that is the infinitive; for an adjective the masculine singular nominative; for a noun, pronoun or numeral the nominative singular (do not change a noun's gender). The card is then made for that dictionary form: the meanings are those of the dictionary form, and exactly one of the examples must use the form that was entered, copied exactly as given (the other examples may use the dictionary form or other forms). Leave "word" out when the input is already the dictionary form, when it is a fixed expression or phrase, or when the word is normally used only in the plural (such as "scissors").\n`
     : '';
   const wordField = normalize
-    ? '"word": "<the infinitive, only if the input was a conjugated verb>", '
+    ? '"word": "<the dictionary form, only if the input was an inflected form>", '
     : '';
 
   const user = `Make a flashcard for a ${native} speaker who is learning ${learning}.

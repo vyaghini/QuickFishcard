@@ -1,7 +1,7 @@
 import type { Example, Meaning } from '@/domain/types';
 
 export type CardContent = {
-  /** The infinitive, when the word that was added is a conjugated verb. Otherwise null. */
+  /** The dictionary form, when the word that was added is an inflected form of it. Otherwise null. */
   headword: string | null;
   partOfSpeech: string | null;
   meanings: Meaning[];
@@ -97,8 +97,8 @@ export function parseCardReply(
 
   const pos = typeof data.partOfSpeech === 'string' ? data.partOfSpeech.trim().toLowerCase() : '';
   const partOfSpeech = pos && pos.length <= 30 ? pos : null;
-  // Only a verb is renamed to its infinitive, and only to a single line of plain text.
-  const headword = partOfSpeech === 'verb' ? text(data.word, MAX_HEADWORD) : null;
+  // A word is renamed to its dictionary form, never an expression, and only to one line of text.
+  const headword = partOfSpeech !== 'phrase' ? text(data.word, MAX_HEADWORD) : null;
   return {
     ok: true,
     reply: {

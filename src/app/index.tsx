@@ -10,7 +10,7 @@ import { useAiKey } from '@/features/settings/useAiKey';
 import { useSettings } from '@/features/settings/useSettings';
 import { ChompingGulp } from '@/ui/ChompingGulp';
 import { AppText, Button, Card, Screen, TextButton } from '@/ui/components';
-import { PlusIcon } from '@/ui/icons';
+import { CardsIcon, PlusIcon, SettingsIcon } from '@/ui/icons';
 import { useTheme } from '@/ui/useTheme';
 
 export default function HomeScreen() {
@@ -106,8 +106,16 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.links}>
-          <TextButton label="My cards" onPress={() => router.push('/cards')} />
-          <TextButton label="Settings" onPress={() => router.push('/settings')} />
+          <TextButton
+            label="My cards"
+            icon={(color) => <CardsIcon color={color} />}
+            onPress={() => router.push('/cards')}
+          />
+          <TextButton
+            label="Settings"
+            icon={(color) => <SettingsIcon color={color} />}
+            onPress={() => router.push('/settings')}
+          />
         </View>
         {__DEV__ ? (
           <Button label="KIT PREVIEW" variant="outline" small onPress={() => router.push('/kit')} />

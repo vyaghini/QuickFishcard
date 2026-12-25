@@ -178,7 +178,7 @@ describe('generateCard', () => {
   });
 });
 
-describe('verbs', () => {
+describe('dictionary forms', () => {
   const conjugated = {
     ...cardReply,
     word: 'aprovechar',
@@ -187,23 +187,51 @@ describe('verbs', () => {
       { text: 'Hay que aprovechar el tiempo.', translation: 'We should make the most of time.' },
     ],
   };
+  const renamed = async (added: string, reply: object) => {
+    const env = await setup([reply]);
+    await env.cards.update(env.id, { word: added });
+    const outcome = await env.generator.generateCard(env.id);
+    return { ...env, outcome, card: await env.cards.get(env.id) };
+  };
 
-  it('makes the card for the infinitive when a conjugated form was added, keeping the example with that form', async () => {
-    const { generator, cards, id } = await setup([conjugated]);
-    await cards.update(id, { word: 'aprovechó' });
-    const outcome = await generator.generateCard(id);
+  it('makes the card for the infinitive when a conjugated verb was added, keeping the example with that form', async () => {
+    const { card, cards, id, outcome } = await renamed('aprovechó', conjugated);
     expect(outcome.status).toBe('ready');
-    const card = await cards.get(id);
     expect(card?.word).toBe('aprovechar');
     expect(card?.examples.map((e) => e.text)).toContain('Ayer aprovechó el sol.');
     expect(await cards.findByWord('aprovechó', 'es', 'en')).toBeNull();
     expect((await cards.findByWord('aprovechar', 'es', 'en'))?.id).toBe(id);
   });
 
-  it('asks the model for the infinitive when making a card', async () => {
+  it('makes the card for the masculine singular when another form of an adjective was added', async () => {
+    const { card } = await renamed('bonitas', {
+      valid: true,
+      partOfSpeech: 'adjective',
+      word: 'bonito',
+      meanings: [{ text: 'pretty' }],
+      examples: [{ text: 'Las flores son bonitas.', translation: 'The flowers are pretty.' }],
+    });
+    expect(card?.word).toBe('bonito');
+    expect(card?.examples[0].text).toBe('Las flores son bonitas.');
+  });
+
+  it('makes the card for the nominative singular when a plural or another case of a noun was added', async () => {
+    const { card } = await renamed('okna', {
+      valid: true,
+      partOfSpeech: 'noun',
+      word: 'okno',
+      meanings: [{ text: 'window' }],
+      examples: [{ text: 'Otwórz wszystkie okna.', translation: 'Open all the windows.' }],
+    });
+    expect(card?.word).toBe('okno');
+  });
+
+  it('asks the model for the dictionary form when making a card', async () => {
     const { generator, id, requests } = await setup([cardReply]);
     await generator.generateCard(id);
-    expect(requests[0].user).toMatch(/infinitive/);
+    expect(requests[0].user).toMatch(/dictionary form/);
+    expect(requests[0].user).toMatch(/masculine singular/);
+    expect(requests[0].user).toMatch(/nominative singular/);
   });
 
   it('leaves the word alone when the model gives the same one back, in any case', async () => {
@@ -212,15 +240,15 @@ describe('verbs', () => {
     expect((await cards.get(id))?.word).toBe('aprovechar');
   });
 
-  it('does not rename anything that is not a verb', async () => {
+  it('does not rename a phrase', async () => {
     const { generator, cards, id } = await setup([
-      { ...cardReply, partOfSpeech: 'noun', word: 'otra' },
+      { ...cardReply, partOfSpeech: 'phrase', word: 'otra' },
     ]);
     await generator.generateCard(id);
     expect((await cards.get(id))?.word).toBe('aprovechar');
   });
 
-  it('fails the card, saying why, when the infinitive already has its own card', async () => {
+  it('fails the card, saying why, when the dictionary form already has its own card', async () => {
     const { generator, cards, id } = await setup([conjugated]);
     const second = await cards.insertPending({
       word: 'aprovechó',
@@ -233,11 +261,13 @@ describe('verbs', () => {
     const card = await cards.get(second.card.id);
     expect(card?.status).toBe('failed');
     expect(card?.word).toBe('aprovechó');
-    expect(card?.errorMessage).toMatch(/aprovechar.*aprovechó.*already in your deck/);
+    expect(card?.errorMessage).toMatch(
+      /aprovechar.*dictionary form of.*aprovechó.*already in your deck/,
+    );
     expect((await cards.get(id))?.word).toBe('aprovechar'); // the first card is untouched
   });
 
-  it('does not rename a card when it is regenerated, and does not ask for an infinitive', async () => {
+  it('does not rename a card when it is regenerated, and does not ask for a dictionary form', async () => {
     const { generator, cards, id, requests } = await setup([
       cardReply,
       { ...cardReply, word: 'otro' },
@@ -245,7 +275,7 @@ describe('verbs', () => {
     await generator.generateCard(id);
     await generator.regenerateCard(id);
     expect((await cards.get(id))?.word).toBe('aprovechar');
-    expect(requests[1].user).not.toMatch(/infinitive/);
+    expect(requests[1].user).not.toMatch(/dictionary form/);
   });
 });
 

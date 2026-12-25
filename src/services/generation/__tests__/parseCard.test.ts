@@ -70,7 +70,7 @@ describe('parseCardReply', () => {
   });
 });
 
-describe('parseCardReply: the infinitive of a conjugated verb', () => {
+describe('parseCardReply: the dictionary form of an inflected word', () => {
   const base = {
     valid: true,
     partOfSpeech: 'verb',
@@ -91,8 +91,12 @@ describe('parseCardReply: the infinitive of a conjugated verb', () => {
     expect(parse({}).headword).toBeNull();
   });
 
-  it('ignores it for anything that is not a verb', () => {
-    expect(parse({ partOfSpeech: 'noun', word: 'madrugar' }).headword).toBeNull();
+  it.each(['noun', 'adjective', 'adverb', 'other'])('reads it for a %s too', (partOfSpeech) => {
+    expect(parse({ partOfSpeech, word: 'okno' }).headword).toBe('okno');
+  });
+
+  it('ignores it for a phrase', () => {
+    expect(parse({ partOfSpeech: 'phrase', word: 'echar de menos' }).headword).toBeNull();
   });
 
   it.each([
