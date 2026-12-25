@@ -4,6 +4,7 @@ import { SQLiteProvider } from 'expo-sqlite';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StyleSheet, View } from 'react-native';
 
 import { DATABASE_NAME, initializeDatabase } from '@/data/db';
@@ -27,12 +28,14 @@ export default function RootLayout() {
   if (dbError) return <DatabaseError error={dbError} />;
 
   return (
-    <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} onError={setDbError}>
-      <AppServicesProvider>
-        <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false }} />
-      </AppServicesProvider>
-    </SQLiteProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeDatabase} onError={setDbError}>
+        <AppServicesProvider>
+          <StatusBar style="auto" />
+          <Stack screenOptions={{ headerShown: false }} />
+        </AppServicesProvider>
+      </SQLiteProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -53,6 +56,7 @@ function DatabaseError({ error }: { error: Error }) {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   error: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 28 },
   center: { textAlign: 'center' },
 });

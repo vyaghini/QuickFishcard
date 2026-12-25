@@ -11,6 +11,7 @@ export { Group, Row } from './Row';
 export { Screen } from './Screen';
 export { Sheet } from './Sheet';
 export { Stepper } from './Stepper';
+export { SwipeToRemove, removeAccessibility } from './SwipeToRemove';
 export { TextButton } from './TextButton';
 export { TimeSheet } from './TimeSheet';
 export { Toast } from './Toast';

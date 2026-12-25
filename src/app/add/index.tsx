@@ -82,7 +82,27 @@ export default function AddWords() {
 
         {batch.done ? (
           <View style={styles.footer}>
-            <Button label="DONE" variant="success" onPress={() => router.back()} />
+            {settings.reviewBeforeSaving && batch.readyCount > 0 ? (
+              <>
+                <Button
+                  label="REVIEW CARDS"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/add/review',
+                      params: {
+                        ids: batch.rows
+                          .filter((r) => r.status === 'ready' && r.id)
+                          .map((r) => r.id)
+                          .join(','),
+                      },
+                    })
+                  }
+                />
+                <TextButton label="Skip review" onPress={() => router.back()} />
+              </>
+            ) : (
+              <Button label="DONE" variant="success" onPress={() => router.back()} />
+            )}
             <TextButton
               label="Add more words"
               onPress={() => {

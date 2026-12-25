@@ -65,6 +65,9 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/design/"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest.setup.tsx"
     ]
   }
 }

@@ -166,3 +166,36 @@ describe('making the cards', () => {
     await s.queue.stop();
   });
 });
+
+describe('review before saving', () => {
+  it('offers to review the new cards when the setting is on', async () => {
+    const { client } = switchableClient();
+    const s = await renderWithServices(<AddWords />, {
+      client,
+      settings: { reviewBeforeSaving: true },
+    });
+    s.queue.start();
+    await fireEvent.changeText(input(), 'uno, dos');
+    await fireEvent.press(generate());
+    await screen.findByText('All done!');
+    expect(screen.queryByRole('button', { name: 'DONE' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'REVIEW CARDS' }));
+    const call = (router.push as jest.Mock).mock.calls.at(-1)[0];
+    expect(call.pathname).toBe('/add/review');
+    expect(call.params.ids.split(',')).toHaveLength(2);
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip review' }));
+    expect(back).toHaveBeenCalled();
+    await s.queue.stop();
+  });
+
+  it('goes straight to Done when the setting is off', async () => {
+    const { client } = switchableClient();
+    const s = await renderWithServices(<AddWords />, { client });
+    s.queue.start();
+    await fireEvent.changeText(input(), 'uno');
+    await fireEvent.press(generate());
+    await screen.findByText('All done!');
+    expect(screen.queryByRole('button', { name: 'REVIEW CARDS' })).toBeNull();
+    await s.queue.stop();
+  });
+});
