@@ -164,6 +164,18 @@ describe('Practice screen: rating', () => {
     expect((await s.repos.stats.getProgress()).todayReviewCount).toBe(3);
   });
 
+  it.each(['Hard', 'Good', 'Easy'])(
+    'closes the session when the last card is rated %s, even though it will be due again soon',
+    async (label) => {
+      const s = await renderWithServices(<Practice />, { seed: (svc) => seed(svc, ['uno']) });
+      await screen.findByText('uno');
+      await turnOver();
+      await rate(label);
+      await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+      expect((await s.repos.stats.getProgress()).todayReviewCount).toBe(1);
+    },
+  );
+
   it('plays a sound for the rating, and the goal sound when the goal is reached', async () => {
     const { played, soundPlayer } = sounds();
     const s = await renderWithServices(<Practice />, {

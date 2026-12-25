@@ -37,11 +37,13 @@ export class PracticeSession {
 
   /**
    * Moves on after the current card was rated. With `again`, the card goes to the back of the
-   * queue (with its updated state) and does not count as done yet.
+   * queue (with its updated state) and does not count as done yet. If no other card is waiting,
+   * there is nothing to put in between, so it would just appear again at once: the card is done
+   * for this session instead, and comes up again when it is next due (a minute or ten from now).
    */
   next(again: Card | null = null): void {
     const [, ...rest] = this.queue;
-    if (again) {
+    if (again && rest.length > 0) {
       this.queue = [...rest, again];
     } else {
       this.queue = rest;

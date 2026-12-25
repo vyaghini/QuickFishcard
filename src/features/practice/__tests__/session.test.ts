@@ -159,11 +159,31 @@ describe('PracticeSession', () => {
     expect([s.done, s.completed, s.progress]).toEqual([true, 3, 1]);
   });
 
-  it('shows a returned card again straight away when it is the only one left', () => {
+  it('ends the session instead of showing a returned card straight away when it is the last one', () => {
     const s = new PracticeSession([card('a')]);
+    s.next(card('a')); // a was hard, but nothing else is left to show first
+    expect(s.current).toBeNull();
+    expect([s.done, s.completed, s.progress]).toEqual([true, 1, 1]);
+  });
+
+  it('still brings a card back when a different one is waiting in front of it', () => {
+    const s = new PracticeSession([card('a'), card('b')]);
     s.next(card('a'));
+    expect(s.current?.word).toBe('b');
+    s.next(); // b done; only a is left, and it was already queued
     expect(s.current?.word).toBe('a');
-    expect(s.done).toBe(false);
+  });
+
+  it('does not loop: a card that keeps coming back is shown after the others each time', () => {
+    const s = new PracticeSession([card('a'), card('b')]);
+    s.next(card('a'));
+    s.next(card('b')); // b hard too: a is still waiting in front of it
+    expect(s.current?.word).toBe('a');
+    s.next(card('a')); // a hard again: b is waiting
+    expect(s.current?.word).toBe('b');
+    s.next(); // b good: only a is left to show
+    s.next(card('a')); // a hard once more, and it is the last card
+    expect(s.done).toBe(true);
   });
 
   it('does not change the list it was given', () => {
