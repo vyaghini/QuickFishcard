@@ -5,7 +5,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import { EMPTY_FSRS, type Card } from '@/domain/types';
 import { renderWithServices } from '@/test/renderWithServices';
 import { PracticeCard } from '../PracticeCard';
-import { swipeFlips } from '../SwipeToFlip';
+import { swipeDirection, swipeFlips } from '../SwipeToFlip';
 
 describe('swipeFlips', () => {
   it('flips on a long swipe either way', () => {
@@ -21,6 +21,18 @@ describe('swipeFlips', () => {
   it('does not flip on a small, slow movement', () => {
     expect(swipeFlips({ translationX: 20, velocityX: 100 })).toBe(false);
     expect(swipeFlips({ translationX: 0, velocityX: 0 })).toBe(false);
+  });
+});
+
+describe('swipeDirection', () => {
+  it('turns the card left for a swipe left, and right for a swipe right', () => {
+    expect(swipeDirection({ translationX: -80, velocityX: 0 })).toBe(-1);
+    expect(swipeDirection({ translationX: 80, velocityX: 0 })).toBe(1);
+  });
+
+  it('goes by the flick when the finger barely moved', () => {
+    expect(swipeDirection({ translationX: 0, velocityX: -900 })).toBe(-1);
+    expect(swipeDirection({ translationX: 0, velocityX: 900 })).toBe(1);
   });
 });
 

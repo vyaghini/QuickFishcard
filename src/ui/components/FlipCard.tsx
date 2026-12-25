@@ -1,26 +1,49 @@
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { useReduceMotion } from '../useReduceMotion';
 
-type Props = { front: ReactNode; back: ReactNode; flipped: boolean };
+/** -1 turns the card to the left (as a swipe left does), 1 to the right. */
+export type FlipDirection = -1 | 1;
 
-// A card that turns over. With "reduce motion" on it changes faces at once.
-export function FlipCard({ front, back, flipped }: Props) {
+type Props = {
+  front: ReactNode;
+  back: ReactNode;
+  flipped: boolean;
+  /** Which way the card turns when `flipped` changes. Defaults to the left. */
+  direction?: FlipDirection;
+};
+
+// A card that turns over, in the direction it was swiped. Each turn adds half a rotation, so
+// turning it back keeps going the same way round. With "reduce motion" on it changes faces at once.
+export function FlipCard({ front, back, flipped, direction = -1 }: Props) {
   const reduceMotion = useReduceMotion();
-  const [turn] = useState(() => new Animated.Value(flipped ? 1 : 0));
+  // Total turn so far, in degrees: 0 shows the front, 180 the back, 360 the front again, and so on.
+  const [angle] = useState(() => new Animated.Value(flipped ? 180 : 0));
+  const target = useRef(flipped ? 180 : 0);
+  const shown = useRef(flipped);
 
   useEffect(() => {
-    Animated.timing(turn, {
-      toValue: flipped ? 1 : 0,
+    if (shown.current === flipped) return; // only the swipe direction changed: nothing to turn
+    shown.current = flipped;
+    target.current += direction * 180;
+    Animated.timing(angle, {
+      toValue: target.current,
       duration: reduceMotion ? 0 : 320,
       useNativeDriver: true,
     }).start();
-  }, [flipped, reduceMotion, turn]);
+  }, [flipped, direction, reduceMotion, angle]);
 
-  const frontRotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
-  const backRotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['180deg', '360deg'] });
+  // The back is the front turned half a rotation, so the two faces always stay back to back.
+  const frontRotate = angle.interpolate({
+    inputRange: [-1440, 1440],
+    outputRange: ['-1440deg', '1440deg'],
+  });
+  const backRotate = angle.interpolate({
+    inputRange: [-1440, 1440],
+    outputRange: ['-1260deg', '1620deg'],
+  });
 
   return (
     <View style={styles.wrap}>

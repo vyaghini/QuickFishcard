@@ -12,7 +12,13 @@ export function swipeFlips(swipe: { translationX: number; velocityX: number }): 
   );
 }
 
-type Props = { onFlip: () => void; children: ReactNode };
+/** The way the card should turn for a swipe: -1 for a swipe to the left, 1 for the right. */
+export function swipeDirection(swipe: { translationX: number; velocityX: number }): 1 | -1 {
+  const along = swipe.translationX !== 0 ? swipe.translationX : swipe.velocityX;
+  return along < 0 ? -1 : 1;
+}
+
+type Props = { onFlip: (direction: 1 | -1) => void; children: ReactNode };
 
 // Only a swipe turns the card: taps go to what is on it (the speaker buttons, the word and the
 // examples). Sideways movement is what counts, so scrolling the back of the card up and down does
@@ -24,7 +30,7 @@ export function SwipeToFlip({ onFlip, children }: Props) {
     .failOffsetY([-18, 18])
     .runOnJS(true)
     .onEnd((e) => {
-      if (swipeFlips(e)) onFlip();
+      if (swipeFlips(e)) onFlip(swipeDirection(e));
     });
 
   return (
