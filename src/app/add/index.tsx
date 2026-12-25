@@ -7,6 +7,7 @@ import { useAddWords, type ItemStatus } from '@/features/add/useAddWords';
 import { useSettings } from '@/features/settings/useSettings';
 import { Gulp } from '@/ui/Gulp';
 import { AppText, Button, Card, Field, Header, Screen, TextButton } from '@/ui/components';
+import { SparkleIcon } from '@/ui/icons';
 import { useTheme } from '@/ui/useTheme';
 
 const STATUS_LABEL: Record<ItemStatus, string> = {
@@ -164,6 +165,7 @@ export default function AddWords() {
       </ScrollView>
       <Button
         label="GENERATE CARDS"
+        icon={(color) => <SparkleIcon color={color} />}
         disabled={!canGenerate}
         onPress={() => void batch.start(words)}
       />

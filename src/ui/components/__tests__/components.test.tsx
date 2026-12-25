@@ -16,6 +16,17 @@ describe('Button', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('draws an icon before the label, in the label colour, which dims when disabled', async () => {
+    const colorOf = jest.fn((color: string) => <Text testID="icon">{color}</Text>);
+    const view = await render(<Button label="Add" icon={colorOf} />);
+    const enabled = screen.getByTestId('icon').props.children;
+    await view.rerender(<Button label="Add" icon={colorOf} disabled />);
+    const disabled = screen.getByTestId('icon').props.children;
+    expect(enabled).toMatch(/^#/);
+    expect(disabled).toMatch(/^#/);
+    expect(disabled).not.toBe(enabled);
+  });
+
   it('does not call onPress when disabled', async () => {
     const onPress = jest.fn();
     await render(<Button label="Save" onPress={onPress} disabled />);

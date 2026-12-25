@@ -10,12 +10,15 @@ import { useAiKey } from '@/features/settings/useAiKey';
 import { useSettings } from '@/features/settings/useSettings';
 import { ChompingGulp } from '@/ui/ChompingGulp';
 import { AppText, Button, Card, Screen, TextButton } from '@/ui/components';
+import { PlusIcon } from '@/ui/icons';
+import { useTheme } from '@/ui/useTheme';
 
 export default function HomeScreen() {
   const { settings } = useSettings();
   const { data, celebrations } = useHomeData();
   const { hasKey } = useAiKey(settings.aiProvider);
   const [chomps, setChomps] = useState(0);
+  const { colors } = useTheme();
   if (!settings.onboardingDone) return <Redirect href="/onboarding" />;
 
   const summary = data
@@ -94,7 +97,12 @@ export default function HomeScreen() {
             disabled={!summary || summary.practiceCount === 0}
             onPress={() => router.push('/practice')}
           />
-          <Button label="ADD WORDS" variant="outline" onPress={() => router.push('/add')} />
+          <Button
+            label="ADD WORDS"
+            variant="outline"
+            icon={() => <PlusIcon color={colors.brand} size={24} />}
+            onPress={() => router.push('/add')}
+          />
         </View>
 
         <View style={styles.links}>

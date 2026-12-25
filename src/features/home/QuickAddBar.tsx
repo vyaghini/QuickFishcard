@@ -3,6 +3,7 @@ import { useRef, type ComponentRef } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { useServices } from '@/features/app/AppServices';
+import { PlusIcon } from '@/ui/icons';
 import { AppText, Button, Field, TextButton } from '@/ui/components';
 import { type QuickAddStatus, useQuickAdd } from './useQuickAdd';
 
@@ -70,7 +71,13 @@ export function QuickAddBar({ onAdded }: { onAdded?: () => void }) {
           />
         </View>
         <View style={styles.add}>
-          <Button label="ADD" small disabled={!canAdd} onPress={add} />
+          <Button
+            label="ADD"
+            small
+            icon={(color) => <PlusIcon color={color} size={18} />}
+            disabled={!canAdd}
+            onPress={add}
+          />
         </View>
       </View>
       {line ? (

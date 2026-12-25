@@ -16,6 +16,7 @@ import {
 } from '@/features/cards/sortOptions';
 import { useCardList } from '@/features/cards/useCardList';
 import { Gulp } from '@/ui/Gulp';
+import { PlusIcon } from '@/ui/icons';
 import {
   AppText,
   Button,
@@ -210,7 +211,11 @@ export default function MyCards() {
         </ScrollView>
       )}
 
-      <Button label="ADD WORDS" onPress={() => router.push('/add')} />
+      <Button
+        label="ADD WORDS"
+        icon={(color) => <PlusIcon color={color} size={22} />}
+        onPress={() => router.push('/add')}
+      />
 
       <Sheet visible={sorting} onClose={() => setSorting(false)} title="Sort by">
         <View style={styles.sortList}>

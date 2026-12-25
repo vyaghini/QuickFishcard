@@ -13,7 +13,8 @@ type Props = {
   variant?: ButtonVariant;
   small?: boolean;
   disabled?: boolean;
-  icon?: ReactNode;
+  /** Draws an icon before the label, in the colour the label has (so it dims when disabled). */
+  icon?: (color: string) => ReactNode;
 };
 
 // A flat "3D" button: a colored face that sinks onto its edge when pressed.
@@ -32,6 +33,10 @@ export function Button({ label, onPress, variant = 'primary', small, disabled, i
         danger: { face: colors.danger, edgeColor: colors.dangerEdge, text: 'onColor' as const },
         outline: { face: colors.surface, edgeColor: colors.border, text: 'default' as const },
       }[variant];
+
+  const iconColor = { muted: colors.textMuted, onColor: colors.textOnColor, default: colors.text }[
+    look.text
+  ];
 
   return (
     <Pressable
@@ -64,7 +69,7 @@ export function Button({ label, onPress, variant = 'primary', small, disabled, i
           },
         ]}
       >
-        {icon}
+        {icon?.(iconColor)}
         <AppText
           variant={small ? 'bodyStrong' : 'button'}
           tone={look.text}
