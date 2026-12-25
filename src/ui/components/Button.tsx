@@ -15,10 +15,20 @@ type Props = {
   disabled?: boolean;
   /** Draws an icon before the label, in the colour the label has (so it dims when disabled). */
   icon?: (color: string) => ReactNode;
+  /** Overrides the label's font size (its line height follows). */
+  labelSize?: number;
 };
 
 // A flat "3D" button: a colored face that sinks onto its edge when pressed.
-export function Button({ label, onPress, variant = 'primary', small, disabled, icon }: Props) {
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  small,
+  disabled,
+  icon,
+  labelSize,
+}: Props) {
   const { colors } = useTheme();
   const [pressed, setPressed] = useState(false);
   const height = small ? 46 : 60;
@@ -76,7 +86,10 @@ export function Button({ label, onPress, variant = 'primary', small, disabled, i
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
-          style={styles.label}
+          style={[
+            styles.label,
+            labelSize ? { fontSize: labelSize, lineHeight: Math.round(labelSize * 1.3) } : null,
+          ]}
         >
           {label}
         </AppText>

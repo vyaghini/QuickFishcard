@@ -74,6 +74,7 @@ export function QuickAddBar({ onAdded }: { onAdded?: () => void }) {
           <Button
             label="ADD"
             small
+            labelSize={20}
             icon={(color) => <PlusIcon color={color} size={18} />}
             disabled={!canAdd}
             onPress={add}
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
   wrap: { marginBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   field: { flex: 1 },
-  // Wide enough for the + icon and the label at full size.
-  add: { width: 116 },
+  // Just wide enough for the + icon and the (larger) label.
+  add: { width: 104 },
   status: { marginTop: 6, marginLeft: 4 },
 });
