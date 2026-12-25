@@ -53,10 +53,12 @@ describe('Practice screen', () => {
   it('moves through the cards and goes back to Home at the end', async () => {
     await renderWithServices(<Practice />, { seed: (s) => seed(s, ['uno', 'dos'], true) });
     await screen.findByText('uno');
+    await fireEvent.press(screen.getByRole('button', { name: 'SHOW ANSWER' }));
     await fireEvent.press(screen.getByRole('button', { name: 'NEXT' }));
     expect(await screen.findByText('dos')).toBeTruthy();
     expect(screen.getByRole('progressbar').props.accessibilityValue.now).toBe(1);
     expect(back).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'SHOW ANSWER' }));
     await fireEvent.press(screen.getByRole('button', { name: 'NEXT' }));
     await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
   });

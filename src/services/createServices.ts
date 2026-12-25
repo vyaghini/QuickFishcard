@@ -11,6 +11,8 @@ import { ExpoHaptics, ExpoSoundPlayer } from './feedback/expoFeedback';
 import { Feedback } from './feedback/Feedback';
 import type { HapticsApi, SoundPlayer } from './feedback/types';
 import { FsrsScheduler, type Scheduler } from './scheduler';
+import { ExpoSpeaker } from './speech/expoSpeaker';
+import type { Speaker } from './speech/types';
 
 export type Services = {
   repos: Repositories;
@@ -22,6 +24,8 @@ export type Services = {
   reminders: ReminderService;
   /** Sounds and haptics, respecting the switches in Settings. */
   feedback: Feedback;
+  /** Reads words and sentences aloud. */
+  speaker: Speaker;
   /** Checks the saved key and chosen model with one tiny request. Throws AiError on failure. */
   testAiConnection: () => Promise<void>;
   /** The model ids offered by the chosen provider. Throws AiError on failure. */
@@ -37,6 +41,7 @@ export function createServices(
     notifications?: NotificationsApi;
     soundPlayer?: SoundPlayer;
     haptics?: HapticsApi;
+    speaker?: Speaker;
   } = {},
 ): Services {
   const repos = createRepositories(db);
@@ -56,6 +61,7 @@ export function createServices(
     queue: new GenerationQueue({ cards: repos.cards, settings: repos.settings, generator }),
     scheduler: new FsrsScheduler(),
     reminders: new ReminderService(deps.notifications ?? new ExpoNotifications()),
+    speaker: deps.speaker ?? new ExpoSpeaker(),
     feedback: new Feedback(
       deps.soundPlayer ?? new ExpoSoundPlayer(),
       deps.haptics ?? new ExpoHaptics(),

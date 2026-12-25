@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { PracticeCard } from '@/features/practice/PracticeCard';
 import { usePractice } from '@/features/practice/usePractice';
 import { Gulp } from '@/ui/Gulp';
 import { AppText, Button, Screen } from '@/ui/components';
@@ -65,10 +66,11 @@ export default function Practice() {
           <Button label="BACK" onPress={() => router.back()} />
         </View>
       ) : practice.current ? (
-        <View style={styles.center}>
-          <AppText variant="display">{practice.current.word}</AppText>
-          <Button label="NEXT" small onPress={() => practice.next()} />
-        </View>
+        <PracticeCard
+          key={practice.current.id}
+          card={practice.current}
+          onNext={() => practice.next()}
+        />
       ) : null}
     </Screen>
   );
