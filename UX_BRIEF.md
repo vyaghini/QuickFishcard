@@ -46,6 +46,8 @@ Gulp is a spaced-repetition vocabulary app for language learners (iOS + Android)
 
 ## 6. Screens and flows
 
+**MVP scope:** only the screens designed in `design/mockups/` ship in the MVP (see SPEC.md section 2a). The session summary, level-up and streak celebrations (6.7), and dedicated empty and error screens are later versions. Use the fallbacks in SPEC.md 2a for the MVP.
+
 ### 6.1 First-run onboarding
 Purpose: get to a working AI connection with as little pain as possible, without making the user feel they're doing homework.
 

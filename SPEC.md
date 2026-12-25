@@ -34,6 +34,26 @@ Platforms: iOS and Android from a single codebase.
 - AI-generated TTS voices
 - Monetization: v1 is free and the user brings their own API key. Revisit after the pilot. The AI provider interface leaves room for a hosted proxy later.
 
+## 2a. MVP screen set
+
+The MVP is exactly the screens designed in `design/mockups/` (live copy: https://claude.ai/artifact/Nz2Qh4mbX5ooZ5Ze7ubTGh):
+- **Onboarding (6)**: welcome, languages, AI provider, get your key, connected, daily goal and reminders
+- **Home**: with the quick-add bar and the clipboard suggestion (Android pre-fill, iOS Paste chip)
+- **Add Words** and **Review generated cards** (swipe left to remove), **Edit card**
+- **Practice**: card front and card back
+- **My cards** and its **sort sheet**
+- **Settings**: main list (two halves), AI provider, Reminders
+- **Share-sheet add** confirmation (from another app)
+
+**Not in the MVP, planned for later versions** (no screens designed yet): practice session summary, level-up / streak / daily-goal celebrations, dedicated empty and error screens, and the two-model option (a stronger model for Learn more).
+
+Minimal fallbacks so the MVP is still complete without those screens:
+- **End of a practice session**: return to Home, where the streak, XP bar and goal ring update with their normal animations.
+- **Level-up, streak and goal reached**: no full-screen celebration. Home shows the updated values, with a short Gulp animation and sound.
+- **Nothing due**: the Practice button on Home is disabled and the line under Gulp says there is nothing to review.
+- **No cards yet**: My cards shows one line of text and an Add Words button.
+- **Errors**: shown inline (on the field, the card row or a toast), not as dedicated screens.
+
 ## 3. Tech Stack
 
 | Concern | Choice | Rationale |
