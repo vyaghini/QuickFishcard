@@ -1,17 +1,22 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/ui/useTheme';
+import { AppText, Button, Screen } from '@/ui/components';
 
 export default function HomeScreen() {
-  const { colors, typography } = useTheme();
   return (
-    <View style={[styles.container, { backgroundColor: colors.bgMid }]}>
-      <Text style={[typography.display, { color: colors.text }]}>Gulp</Text>
-      <Text style={[typography.body, { color: colors.textMuted }]}>Feed me words.</Text>
-    </View>
+    <Screen>
+      <View style={styles.center}>
+        <AppText variant="display">Gulp</AppText>
+        <AppText tone="muted">Feed me words.</AppText>
+      </View>
+      {__DEV__ ? (
+        <Button label="KIT PREVIEW" variant="outline" small onPress={() => router.push('/kit')} />
+      ) : null}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
 });
