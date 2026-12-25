@@ -51,7 +51,13 @@ export type CardQuery = {
   now: number;
 };
 
-export type CardCounts = { all: number; due: number; new: number; problems: number };
+export type CardCounts = {
+  all: number;
+  due: number;
+  new: number;
+  problems: number; // pending plus failed
+  pending: number; // still waiting to be made
+};
 
 export interface CardRepository {
   /** Saves a pending card. Refuses a word that already has a live card for the language pair. */

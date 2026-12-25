@@ -240,11 +240,12 @@ export class SqliteCardRepository implements CardRepository {
          COUNT(*) AS "all",
          COALESCE(SUM(status = 'ready' AND due IS NOT NULL AND due <= ?), 0) AS "due",
          COALESCE(SUM(status = 'ready' AND reps = 0 AND last_review IS NULL), 0) AS "new",
-         COALESCE(SUM(${PROBLEM}), 0) AS "problems"
+         COALESCE(SUM(${PROBLEM}), 0) AS "problems",
+         COALESCE(SUM(status = 'pending'), 0) AS "pending"
        FROM cards WHERE deleted_at IS NULL`,
       now,
     );
-    return r ?? { all: 0, due: 0, new: 0, problems: 0 };
+    return r ?? { all: 0, due: 0, new: 0, problems: 0, pending: 0 };
   }
 
   async listDue(now: number, limit = 1000): Promise<Card[]> {

@@ -10,11 +10,14 @@ const base: Progress = {
   todayReviewCount: 0,
   goalBonusDate: null,
 };
-const counts = (o: Partial<Record<'all' | 'due' | 'new' | 'problems', number>> = {}) => ({
+const counts = (
+  o: Partial<Record<'all' | 'due' | 'new' | 'problems' | 'pending', number>> = {},
+) => ({
   all: 0,
   due: 0,
   new: 0,
   problems: 0,
+  pending: 0,
   ...o,
 });
 const summary = (progress: Partial<Progress>, c = counts(), today = '2026-01-10', dailyGoal = 20) =>

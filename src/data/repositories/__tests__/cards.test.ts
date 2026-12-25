@@ -232,12 +232,12 @@ describe('list: filters and counts', () => {
 
   it('counts each filter', async () => {
     const repo = await mixed();
-    expect(await repo.counts(NOW)).toEqual({ all: 5, due: 1, new: 1, problems: 2 });
+    expect(await repo.counts(NOW)).toEqual({ all: 5, due: 1, new: 1, problems: 2, pending: 1 });
   });
 
   it('counts an empty database as zeros', async () => {
     const repo = await setup();
-    expect(await repo.counts(NOW)).toEqual({ all: 0, due: 0, new: 0, problems: 0 });
+    expect(await repo.counts(NOW)).toEqual({ all: 0, due: 0, new: 0, problems: 0, pending: 0 });
   });
 });
 

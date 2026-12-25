@@ -2,6 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { goalCaption, homeSummary } from '@/features/home/homeSummary';
+import { QuickAddBar } from '@/features/home/QuickAddBar';
 import { GoalRing, StreakPill, XpBar } from '@/features/home/parts';
 import { useHomeData } from '@/features/home/useHomeData';
 import { useAiKey } from '@/features/settings/useAiKey';
@@ -44,12 +45,14 @@ export default function HomeScreen() {
       ) : null}
 
       <View style={styles.center}>
-        <Gulp pose={summary?.pose ?? 'idle'} size={190} />
+        <Gulp pose={summary?.pose ?? 'idle'} size={150} />
         <AppText variant="title">{summary?.headline ?? ' '}</AppText>
         <AppText tone="muted" style={styles.subline}>
           {summary?.subline ?? ' '}
         </AppText>
       </View>
+
+      <QuickAddBar />
 
       {summary ? (
         <Card style={styles.goal}>
