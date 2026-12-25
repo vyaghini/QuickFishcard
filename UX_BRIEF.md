@@ -51,7 +51,7 @@ Purpose: get to a working AI connection with as little pain as possible, without
 
 1. **Welcome**: Gulp introduces itself.
 2. **Languages**: pick native language and learning language from the 8 supported.
-3. **AI provider**: choose a preset (OpenAI, Google Gemini, OpenRouter, Custom).
+3. **AI provider**: choose a provider (Google Gemini, OpenAI or OpenRouter).
 4. **Get a key**: short plain-language explanation of what an API key is and why it's needed, a link out to the provider's key page, and a paste field.
 5. **Test connection**: loading state, then a success celebration (or a specific, kind error).
 6. **Optional**: daily goal and reminder times, with a sensible default.
@@ -115,7 +115,7 @@ Group into sections:
 - **Practice**: daily goal, new cards per day, repetition algorithm (v1 shows FSRS only)
 - **Reminders**: list of times with add/remove, permission state
 - **Feel**: sound, haptics
-- **AI**: provider, base URL (custom), model, API key (masked), Test connection, and a clear note that the user's words are sent to their chosen provider
+- **AI**: provider, model (default, or any model the user picks), API key (masked), Test connection, and a clear note that the user's words are sent to their chosen provider
 - **Add words**: review before saving (toggle, bulk only), offer to add copied words (toggle)
 - **Data**: export and import a JSON backup
 - **About**

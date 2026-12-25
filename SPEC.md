@@ -49,7 +49,7 @@ Platforms: iOS and Android from a single codebase.
 | Notifications | `expo-notifications` | Local scheduled reminders |
 | Clipboard | `expo-clipboard` | Clipboard prompt (6.2.3) |
 | Share / text-selection intake | Expo config plugin (e.g. `expo-share-intent`, verify at planning time) | Receives shared text on iOS and Android (6.2.2). Needs a development build, not Expo Go. |
-| AI client | Single OpenAI-compatible client (`fetch`) | Base URL + key + model covers OpenAI, Gemini (compat endpoint), OpenRouter, Ollama, etc. |
+| AI client | Single OpenAI-compatible client (`fetch`) | Each of the three supported providers (OpenAI, Gemini via its compat endpoint, OpenRouter) has a fixed base URL in code, so the client needs only key + model. |
 
 Exact libraries may change during planning. The constraint is to prefer maintained libraries over custom code.
 
@@ -102,7 +102,7 @@ Rules:
 - `reminderTimes[]`
 - `soundEnabled`, `hapticsEnabled`
 - `reviewBeforeSave` (see 6.2)
-- AI config: `baseUrl`, `model`. The **API key lives in secure storage, not in the DB**.
+- AI config: `provider` (`gemini` | `openai` | `openrouter`), `model`. Base URLs are fixed per provider in a preset file, not user-editable. The **API key lives in secure storage, not in the DB**.
 
 **Progress**: `xp`, `level`, `currentStreak`, `longestStreak`, `lastActiveDate`, `todayReviewCount`.
 
@@ -221,12 +221,12 @@ A list of every card, reached from Home ("My cards").
 - Review before saving (toggle, bulk Add Words only)
 - Offer to add copied words (toggle, default on)
 - Sound and haptics
-- **AI provider**: base URL, model, API key (masked), and a **Test connection** button
+- **AI provider**: provider (Gemini, OpenAI or OpenRouter), model (the provider's default, or any model the user picks from the provider's list or types in), API key (masked), and a **Test connection** button
 - Data: export/import as a single versioned JSON file (cards, review logs, progress, settings; never the API key)
 
 ### 6.9 First-run onboarding (guided AI setup)
 1. Pick native language and learning language (see 8, Localization).
-2. Pick an AI provider preset: OpenAI, Google Gemini, OpenRouter or Custom (base URL).
+2. Pick an AI provider preset: OpenAI, Google Gemini or OpenRouter. There is no custom-URL option in v1, so local models (for example Ollama) are not supported.
 3. Each preset shows a link to that provider's API key page and short instructions.
 4. Paste the key, then **Test connection**. Success is celebrated by Gulp.
 5. Each preset has a default model (the provider's best-quality tier), which the user can change in Settings.
